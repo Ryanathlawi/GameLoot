@@ -1,0 +1,59 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "وسم إصدار موجود، مثل v1.1.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: wxt-dev-wxt/package-lock.json
+      - name: Tools (Windows launcher compiler + installer builder)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64 nsis
+      - name: Version from the tag
+        working-directory: desktop
+        run: |
+          VERSION="${TAG#v}"
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "الوسم يجب أن يكون مثل v1.2.3"; exit 1; }
+          npm version --no-git-tag-version --allow-same-version "$VERSION"
+      - name: Tests
+        working-directory: wxt-dev-wxt
+        run: npm ci && npm run compile && npm test
+      - name: Build the extension and the desktop app
+        working-directory: desktop
+        run: ./build.sh
+      - name: Package for Windows
+        working-directory: desktop
+        run: GAMELOOT_REPO="${{ github.repository }}" ./package-windows.sh
+      - name: Extension zips
+        working-directory: wxt-dev-wxt
+        run: |
+          npm run zip && npm run zip:firefox
+          cp dist/*-chrome.zip ../desktop/dist/GameLoot-extension-chrome.zip
+          cp dist/*-firefox.zip ../desktop/dist/GameLoot-extension-firefox.zip
+      - name: Create the release if needed
+        run: gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || gh release create "$TAG" --repo "${{ github.repository }}" --title "GameLoot ${TAG#v}" --notes-file desktop/RELEASE_NOTES.md
+      - name: Upload to the release
+        run: gh release upload "$TAG" desktop/dist/* --clobber --repo "${{ github.repository }}"

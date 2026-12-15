@@ -1,0 +1,54 @@
+import {useStorageValue} from "@/entrypoints/hooks/useStorage.ts";
+import {claimedCountLabel, runStatusLabel} from "@/entrypoints/utils/popupText.ts";
+import Icon from "@/entrypoints/components/Icon.tsx";
+import BrandMark from "@/entrypoints/components/BrandMark.tsx";
+import {t} from "@/entrypoints/utils/i18n.ts";
+import {withSiteLanguage} from "@/entrypoints/utils/siteLanguage.ts";
+import {isListOnly, LIST_ONLY_KEY} from "@/entrypoints/utils/listOnly.ts";
+import {CLAIM_PROGRESS_KEY, readClaimProgress} from "@/entrypoints/utils/claimProgress.ts";
+
+// ?src tells the donate page which place the visitor came from.
+const DONATE_URL = "https://svitspindler.com/donate?src=epic-free-games-claim-popup";
+
+interface PopupHeaderProps {
+    // False until the popup's first storage read is back: the count stays
+    // blank until then, rather than opening on "0 games claimed".
+    isReady: boolean;
+    // Off while a review or donation card shows: one ask at a time.
+    showSponsor: boolean;
+    art?: string;
+}
+
+function PopupHeader({isReady, showSponsor, art}: PopupHeaderProps) {
+    // Read-only and live: claim tabs count up while the popup is open. Unset
+    // until the first claim.
+    const counter = useStorageValue<number>("counter") ?? 0;
+    // Shared with background.ts: also true during an alarm-triggered run.
+    const isClaiming = useStorageValue<boolean>("isClaiming") === true;
+    // A list-only run claims nothing: "Checking…", as its button says.
+    const listOnly = isListOnly(useStorageValue<boolean>(LIST_ONLY_KEY));
+    const progress = readClaimProgress(useStorageValue<unknown>(CLAIM_PROGRESS_KEY));
+
+    return (
+        <header className={`app-header${isClaiming ? " is-claiming" : ""}`}>
+            {art && <img className="header-art" src={art} alt="" onError={(e) => e.currentTarget.remove()}/>}
+            <BrandMark className="app-logo"/>
+            <div className="app-title">
+                <h1>{t("extActionTitle")}</h1>
+                <p>
+                    {isReady && claimedCountLabel(counter)}
+                    {isClaiming && <span className="app-claiming"> · {runStatusLabel(listOnly, progress)}</span>}
+                </p>
+            </div>
+            {showSponsor && (
+                <a href={withSiteLanguage(DONATE_URL)} className="sponsor-button" target="_blank" rel="noopener noreferrer"
+                   title={t("sponsorPillTooltip")}>
+                    <Icon name="heart"/> {t("sponsorPill")}
+                </a>
+            )}
+            <span className="loot-seam" aria-hidden="true"/>
+        </header>
+    );
+}
+
+export default PopupHeader;

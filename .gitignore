@@ -1,0 +1,16 @@
+/.idea
+/wxt-dev-wxt/.wxt
+/wxt-dev-wxt/dist
+/wxt-dev-wxt/node_modules
+/wxt-dev-wxt/node_modules
+/node_modules
+.DS_Store
+/desktop/node_modules
+/desktop/dist
+/desktop/extension
+/wxt-dev-wxt/.output
+*.zip
+/جاهز-للتثبيت
+/نماذج-*
+/نموذج-*
+/GameLoot-صور

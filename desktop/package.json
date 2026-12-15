@@ -1,0 +1,17 @@
+{
+  "name": "gameloot",
+  "version": "1.0.0",
+  "private": true,
+  "author": "Ryanathlawi",
+  "repository": "github:Ryanathlawi/GameLoot",
+  "description": "GameLoot: Arabic desktop app that claims free games (Epic, Steam, GOG, IndieGala, Prime Gaming) using the Free Game Claimer extension.",
+  "license": "GPL-3.0",
+  "type": "module",
+  "main": "app/main.mjs",
+  "scripts": {
+    "start": "node app/main.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.66.0"
+  }
+}

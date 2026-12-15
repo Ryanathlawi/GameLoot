@@ -1,0 +1,8 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+*.cmd text eol=crlf
+*.vbs text eol=crlf
+desktop/windows/README-AR.txt text eol=crlf
+*.exe binary
+*.ico binary
+*.woff2 binary
