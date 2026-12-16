@@ -32,7 +32,7 @@ using System.Reflection;
 }
 
 $wpf = @('PresentationFramework', 'PresentationCore', 'WindowsBase') | ForEach-Object { "/r:$framework\WPF\$_.dll" }
-$setup = $wpf + @('/r:System.Xaml.dll', '/r:System.IO.Compression.dll', '/r:Microsoft.CSharp.dll', '/r:System.Windows.Forms.dll', "/resource:$here\windows\setup\Setup.xaml,Setup.xaml", "$here\windows\setup\Setup.cs")
+$setup = $wpf + @('/r:System.Xaml.dll', '/r:System.IO.Compression.dll', '/r:System.Windows.Forms.dll', "/resource:$here\windows\setup\Setup.xaml,Setup.xaml", "$here\windows\setup\Setup.cs")
 
 $base = 'https://nodejs.org/dist/latest-v22.x'
 $sums = (Invoke-WebRequest "$base/SHASUMS256.txt" -UseBasicParsing).Content
