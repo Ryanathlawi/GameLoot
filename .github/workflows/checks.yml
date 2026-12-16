@@ -52,3 +52,12 @@ jobs:
         shell: bash
       - run: ./package-windows.ps1
         shell: powershell
+      - name: Install, then update from inside the install folder
+        shell: powershell
+        run: |
+          $setup = "$PWD\dist\GamesCollect-Setup.exe"
+          $dir = "$env:LOCALAPPDATA\Programs\GamesCollect"
+          $p = Start-Process $setup '/S' -PassThru; $p.WaitForExit()
+          if ($p.ExitCode -ne 0) { throw 'install failed' }
+          $p = Start-Process $setup '/S /UPDATE' -WorkingDirectory $dir -PassThru; $p.WaitForExit()
+          if ($p.ExitCode -ne 0 -or -not (Test-Path "$dir\GamesCollect.exe") -or -not (Test-Path "$dir\app\main.mjs")) { throw 'update failed' }

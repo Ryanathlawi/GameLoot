@@ -142,7 +142,7 @@ export function createUpdater({root, version, isWindows, installed, log, quit, a
             state.percent = 100;
             state.phase = "installing";
             log(`update ${state.latest}: verified, starting installer`);
-            spawn(file, ["/S", "/UPDATE"], {detached: true, stdio: "ignore", windowsHide: true}).unref();
+            spawn(file, ["/S", "/UPDATE"], {cwd: os.tmpdir(), detached: true, stdio: "ignore", windowsHide: true}).unref();
             setTimeout(quit, 800);
         } catch (e) {
             state.phase = "error";

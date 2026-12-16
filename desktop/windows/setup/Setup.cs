@@ -26,7 +26,7 @@ static class Setup
     static readonly string DesktopLink = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "GamesCollect.lnk");
     static readonly string MenuDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), Name);
 
-    static readonly string[] OwnDirs = { "app", "extension", "node_modules", "runtime" };
+    static readonly string[] OwnDirs = { ".new", ".old", "app", "extension", "node_modules", "runtime" };
     static readonly string[] OwnFiles = { "GamesCollect.exe", "Uninstall.exe", "GamesCollect-debug.cmd", "README-AR.txt", "LICENSE.txt", "package.json" };
 
     static string InstallDir = Path.Combine(LocalAppData, "Programs", Name);
@@ -58,6 +58,7 @@ static class Setup
         bool removing = Payload() == null;
         try
         {
+            Environment.CurrentDirectory = Path.GetTempPath();
             InstallDir = FindInstallDir(removing);
             if (removing && !IsTempCopy()) return RunFromTemp(args);
             if (silent && removing) Remove(Has(args, "/PURGE"), delegate { });
@@ -68,8 +69,23 @@ static class Setup
         }
         catch (Exception e)
         {
+            Log(e);
+            if (update && File.Exists(Exe)) Launch();
             if (!silent) MessageBox.Show("ما كمل الشغل، جرّب مرة ثانية\n\n" + e.Message, Name, MessageBoxButton.OK, MessageBoxImage.Error);
             return 1;
+        }
+    }
+
+    static void Log(Exception e)
+    {
+        try
+        {
+            Directory.CreateDirectory(DataDir);
+            File.AppendAllText(Path.Combine(DataDir, "app.log"), DateTime.UtcNow.ToString("o") + " setup " + Version + " failed " + e + Environment.NewLine);
+        }
+        catch (Exception)
+        {
+            return;
         }
     }
 
@@ -152,19 +168,64 @@ static class Setup
         }
     }
 
-    static void DeleteDir(string dir)
+    static void Retry(Action action)
     {
-        for (int attempt = 0; Directory.Exists(dir); attempt++)
+        for (int attempt = 0; ; attempt++)
         {
             try
             {
-                Directory.Delete(dir, true);
+                action();
+                return;
             }
             catch (Exception)
             {
                 if (attempt >= 15) throw;
                 Thread.Sleep(500);
             }
+        }
+    }
+
+    static void DeleteDir(string dir)
+    {
+        Retry(() =>
+        {
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        });
+    }
+
+    static bool Exists(string path)
+    {
+        return File.Exists(path) || Directory.Exists(path);
+    }
+
+    static void Swap(string fresh, string old)
+    {
+        var done = new List<string>();
+        try
+        {
+            foreach (string source in Directory.GetFileSystemEntries(fresh))
+            {
+                string name = Path.GetFileName(source);
+                string target = Path.Combine(InstallDir, name);
+                done.Add(name);
+                Retry(() =>
+                {
+                    if (Exists(target)) Directory.Move(target, Path.Combine(old, name));
+                });
+                Retry(() => Directory.Move(source, target));
+            }
+        }
+        catch (Exception)
+        {
+            foreach (string name in done)
+            {
+                string target = Path.Combine(InstallDir, name);
+                string backup = Path.Combine(old, name);
+                if (!Exists(backup)) continue;
+                if (Exists(target)) Retry(() => Directory.Move(target, Path.Combine(fresh, name)));
+                Retry(() => Directory.Move(backup, target));
+            }
+            throw;
         }
     }
 
@@ -178,9 +239,12 @@ static class Setup
 
     static void Install(bool update, Action<int> progress)
     {
-        CloseApp();
-        DeleteProgramFiles();
-        Directory.CreateDirectory(InstallDir);
+        string fresh = Path.Combine(InstallDir, ".new");
+        string old = Path.Combine(InstallDir, ".old");
+        DeleteDir(fresh);
+        DeleteDir(old);
+        Directory.CreateDirectory(fresh);
+        Directory.CreateDirectory(old);
 
         long total = 0;
         using (var zip = new ZipArchive(Payload(), ZipArchiveMode.Read))
@@ -189,8 +253,8 @@ static class Setup
             var buffer = new byte[1 << 17];
             foreach (ZipArchiveEntry entry in zip.Entries)
             {
-                string target = Path.GetFullPath(Path.Combine(InstallDir, entry.FullName));
-                if (!target.StartsWith(InstallDir + "\\", StringComparison.OrdinalIgnoreCase)) continue;
+                string target = Path.GetFullPath(Path.Combine(fresh, entry.FullName));
+                if (!target.StartsWith(fresh + "\\", StringComparison.OrdinalIgnoreCase)) continue;
                 if (entry.FullName.EndsWith("/"))
                 {
                     Directory.CreateDirectory(target);
@@ -205,9 +269,27 @@ static class Setup
                     {
                         to.Write(buffer, 0, read);
                         total += read;
-                        progress((int)(total * 98 / size));
+                        progress((int)(total * 95 / size));
                     }
                 }
+            }
+        }
+
+        CloseApp();
+        try
+        {
+            Swap(fresh, old);
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(fresh, true);
+                Directory.Delete(old, true);
+            }
+            catch (Exception e)
+            {
+                Log(e);
             }
         }
 
