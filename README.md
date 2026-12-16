@@ -4,7 +4,7 @@
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/readme/banner-light.svg"><img src="docs/readme/banner-dark.svg" width="100%" alt="GamesCollect، برنامج Windows وإضافة متصفح بالعربي تجمع لك الألعاب المجانية"></picture>
 
-<a href="https://github.com/Ryanathlawi/GameLoot/releases/latest/download/GamesCollect-Setup.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/btn-download-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/readme/btn-download-light.svg"><img src="docs/readme/btn-download-dark.svg" width="300" alt="حمّل البرنامج: GamesCollect-Setup.exe"></picture></a> <a href="https://github.com/Ryanathlawi/GameLoot/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/btn-releases-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/readme/btn-releases-light.svg"><img src="docs/readme/btn-releases-dark.svg" width="300" alt="كل الإصدارات"></picture></a>
+<p align="center" dir="rtl"><a href="https://github.com/Ryanathlawi/GameLoot/releases/latest/download/GamesCollect-Setup.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/btn-download-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/readme/btn-download-light.svg"><img src="docs/readme/btn-download-dark.svg" width="300" alt="حمّل البرنامج: GamesCollect-Setup.exe"></picture></a> <a href="https://github.com/Ryanathlawi/GameLoot/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/btn-releases-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/readme/btn-releases-light.svg"><img src="docs/readme/btn-releases-dark.svg" width="300" alt="كل الإصدارات"></picture></a></p>
 
 </div>
 
@@ -49,7 +49,7 @@
 
 كلها مصورة من البرنامج وهو شغّال.
 
-<p align="center">
+<p align="center" dir="rtl">
 <img src="docs/screenshots/02-library.png" width="49%" alt="المكتبة وبطاقة منقلبة">
 <img src="docs/screenshots/05-settings.png" width="49%" alt="الإعدادات">
 <img src="docs/screenshots/07-codes.png" width="49%" alt="أكواد التفعيل">
@@ -168,7 +168,7 @@ cd ../desktop && ./build.sh
 
 <div align="center">
 
-<a href="https://github.com/Ryanathlawi"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/btn-github-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/readme/btn-github-light.svg"><img src="docs/readme/btn-github-dark.svg" width="300" alt="حسابي في GitHub: Ryanathlawi"></picture></a> <a href="https://athlawi.vercel.app"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/btn-site-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/readme/btn-site-light.svg"><img src="docs/readme/btn-site-dark.svg" width="300" alt="موقعي: athlawi.vercel.app"></picture></a>
+<p align="center" dir="rtl"><a href="https://github.com/Ryanathlawi"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/btn-github-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/readme/btn-github-light.svg"><img src="docs/readme/btn-github-dark.svg" width="300" alt="حسابي في GitHub: Ryanathlawi"></picture></a> <a href="https://athlawi.vercel.app"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/btn-site-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/readme/btn-site-light.svg"><img src="docs/readme/btn-site-dark.svg" width="300" alt="موقعي: athlawi.vercel.app"></picture></a></p>
 
 </div>
 
