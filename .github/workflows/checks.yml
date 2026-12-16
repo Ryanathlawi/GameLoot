@@ -46,6 +46,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci
+        working-directory: wxt-dev-wxt
       - run: ./build.sh
         shell: bash
       - run: ./package-windows.ps1
