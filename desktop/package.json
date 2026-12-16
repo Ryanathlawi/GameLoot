@@ -3,7 +3,7 @@
   "version": "1.2.0",
   "private": true,
   "author": "Ryanathlawi",
-  "repository": "github:Ryanathlawi/GameLoot",
+  "repository": "github:Ryanathlawi/GamesCollect",
   "description": "GamesCollect: Arabic desktop app that claims free games (Epic, Steam, GOG, IndieGala, Prime Gaming) using the Free Game Claimer extension.",
   "license": "GPL-3.0",
   "type": "module",

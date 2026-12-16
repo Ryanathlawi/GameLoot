@@ -4,7 +4,7 @@
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/readme/banner-light.svg"><img src="docs/readme/banner-dark.svg" width="100%" alt="GamesCollect، برنامج Windows وإضافة متصفح بالعربي تجمع لك الألعاب المجانية"></picture>
 
-<p align="center" dir="rtl"><a href="https://github.com/Ryanathlawi/GameLoot/releases/latest/download/GamesCollect-Setup.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/btn-download-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/readme/btn-download-light.svg"><img src="docs/readme/btn-download-dark.svg" width="300" alt="حمّل البرنامج: GamesCollect-Setup.exe"></picture></a> <a href="https://github.com/Ryanathlawi/GameLoot/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/btn-releases-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/readme/btn-releases-light.svg"><img src="docs/readme/btn-releases-dark.svg" width="300" alt="كل الإصدارات"></picture></a></p>
+<p align="center" dir="rtl"><a href="https://github.com/Ryanathlawi/GamesCollect/releases/latest/download/GamesCollect-Setup.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/btn-download-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/readme/btn-download-light.svg"><img src="docs/readme/btn-download-dark.svg" width="300" alt="حمّل البرنامج: GamesCollect-Setup.exe"></picture></a> <a href="https://github.com/Ryanathlawi/GamesCollect/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/btn-releases-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/readme/btn-releases-light.svg"><img src="docs/readme/btn-releases-dark.svg" width="300" alt="كل الإصدارات"></picture></a></p>
 
 </div>
 
@@ -27,7 +27,7 @@
 | `GamesCollect-extension-chrome.zip` | للي يبي الإضافة لحالها في Chrome أو Edge |
 | `GamesCollect-extension-firefox.zip` | للي يستخدم Firefox |
 
-كلها موجودة في [صفحة الإصدارات](https://github.com/Ryanathlawi/GameLoot/releases/latest).
+كلها موجودة في [صفحة الإصدارات](https://github.com/Ryanathlawi/GamesCollect/releases/latest).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/sec-features-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/readme/sec-features-light.svg"><img src="docs/readme/sec-features-dark.svg" width="100%" alt="وش يسوي لك"></picture>
 
@@ -122,7 +122,7 @@
 <summary><b>عندي مشكلة، وش أسوي؟</b></summary>
 <br>
 
-انسخ التقرير من **الإعدادات** ثم **بياناتك والحذف**، وافتح [Issue هنا](https://github.com/Ryanathlawi/GameLoot/issues) والصقه.
+انسخ التقرير من **الإعدادات** ثم **بياناتك والحذف**، وافتح [Issue هنا](https://github.com/Ryanathlawi/GamesCollect/issues) والصقه.
 
 </details>
 

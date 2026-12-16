@@ -1,4 +1,4 @@
-param([string]$Repo = 'Ryanathlawi/GameLoot')
+param([string]$Repo = 'Ryanathlawi/GamesCollect')
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12

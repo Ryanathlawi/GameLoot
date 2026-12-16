@@ -1047,7 +1047,7 @@ function aboutPage(): HTMLElement {
                 h("p", {class: "prose"}, "تطوير ريان الأثلاوي (Ryanathlawi)."),
                 h("p", {class: "prose"}, "مبني على الأداة المفتوحة المصدر Free Game Claimer للمطوّر Svit Spindler، بترخيص GPL-3.0، وهذه النسخة معرّبة ومعدّلة وغير رسمية، الخط: IBM Plex Sans Arabic (SIL OFL)."),
                 h("div", {class: "row-actions"},
-                    h("a", {class: "btn btn-glass", href: "https://github.com/Ryanathlawi/GameLoot", target: "_blank", rel: "noopener noreferrer"}, icon("external", "icon sm"), "صفحة GamesCollect"),
+                    h("a", {class: "btn btn-glass", href: "https://github.com/Ryanathlawi/GamesCollect", target: "_blank", rel: "noopener noreferrer"}, icon("external", "icon sm"), "صفحة GamesCollect"),
                     h("a", {class: "btn btn-glass", href: "https://github.com/spin311/epic-free-games-claim", target: "_blank", rel: "noopener noreferrer"}, icon("external", "icon sm"), "المشروع الأصلي"),
                     h("a", {class: "btn btn-glass", href: "https://svitspindler.com/donate?src=epic-free-games-claim-popup", target: "_blank", rel: "noopener noreferrer"}, "ادعم المطوّر الأصلي"),
                 ),
