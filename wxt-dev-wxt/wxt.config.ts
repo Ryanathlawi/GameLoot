@@ -101,8 +101,10 @@ export default defineConfig({
         m.host_permissions = [...new Set([...(m.host_permissions ?? []), ...optional])];
         delete m.optional_host_permissions;
         if (m.optional_permissions) m.optional_permissions = m.optional_permissions.filter((p) => !p.includes('://'));
-        const keyFile = join(wxt.config.root, '..', 'desktop', 'extension-key.json');
-        if (existsSync(keyFile)) (manifest as Record<string, unknown>).key = JSON.parse(readFileSync(keyFile, 'utf-8')).key;
+      }
+      const keyFile = join(wxt.config.root, '..', 'desktop', 'extension-key.json');
+      if (wxt.config.manifestVersion === 3 && existsSync(keyFile)) {
+        (manifest as Record<string, unknown>).key = JSON.parse(readFileSync(keyFile, 'utf-8')).key;
       }
     },
   },

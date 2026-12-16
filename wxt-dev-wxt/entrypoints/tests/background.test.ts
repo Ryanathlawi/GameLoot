@@ -1295,6 +1295,22 @@ describe('manual claim', () => {
     expect(primeArgs).toEqual([[true, true], [true, false]]);
   });
 
+  it('does not claim again from a store that is signed in through Chrome', async () => {
+    await setStorageItem('chromeLink', { at: Date.now(), stores: { [Platforms.Epic]: { loggedIn: true, problem: null } } });
+    const runner = Object.create(background);
+    const claims: Record<string, boolean> = {};
+    runner.getEpicGamesList = async (shouldClaim: boolean) => { claims.epic = shouldClaim; };
+    runner.getSteamGamesList = async (shouldClaim: boolean) => { claims.steam = shouldClaim; };
+    runner.checkGog = async () => {};
+    runner.checkIndieGalaWheel = async () => {};
+    runner.getIndieGalaGamesList = async () => {};
+    runner.checkPrimeGaming = async () => {};
+
+    await runner.runFreeGamesChecks();
+
+    expect(claims).toEqual({ epic: false, steam: true });
+  });
+
   it('runFreeGamesChecks forwards force to getEpicGamesList', async () => {
     const runner = Object.create(background);
     const epicArgs: [boolean, boolean][] = [];

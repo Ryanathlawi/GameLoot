@@ -24,6 +24,7 @@ process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.join(DATA_DIR, "browsers");
 const EXTENSION_ID = JSON.parse(fs.readFileSync(path.join(EXTENSION_DIR, "desktop-id.json"), "utf8")).id;
 const UI_URL = `chrome-extension://${EXTENSION_ID}/desktop.html`;
 const LAUNCHED_MINIMIZED = process.argv.includes("--minimized");
+const CHROME_LINK_PORT = 47615;
 const HEADLESS = process.env.FGC_HEADLESS === "1";
 
 fs.mkdirSync(DATA_DIR, {recursive: true});
@@ -179,6 +180,35 @@ function startServer() {
         server.on("error", reject);
         server.listen(0, "127.0.0.1", () => resolve(server.address().port));
     });
+}
+
+let chromeCommand = null;
+
+function startChromeLinkServer(onSnapshot) {
+    const origin = `chrome-extension://${EXTENSION_ID}`;
+    const server = http.createServer(async (req, res) => {
+        if (req.method !== "POST" || req.url !== "/link" || req.headers.origin !== origin || req.headers.host !== `127.0.0.1:${CHROME_LINK_PORT}`) {
+            res.writeHead(403).end();
+            return;
+        }
+        try {
+            let body = "";
+            req.setEncoding("utf8");
+            for await (const chunk of req) {
+                body += chunk;
+                if (body.length > 500_000) throw new Error("too large");
+            }
+            await onSnapshot(JSON.parse(body));
+            const command = chromeCommand && Date.now() - chromeCommand.at < 10 * 60_000 ? chromeCommand.name : undefined;
+            chromeCommand = null;
+            res.writeHead(200, {"content-type": "application/json", "access-control-allow-origin": origin}).end(JSON.stringify({command}));
+        } catch (e) {
+            log("chrome link failed", e);
+            res.writeHead(400).end();
+        }
+    });
+    server.on("error", (e) => log("chrome link unavailable", e));
+    server.listen(CHROME_LINK_PORT, "127.0.0.1");
 }
 
 async function otherInstanceFocused() {
@@ -364,6 +394,9 @@ async function main() {
                 return writeConfig({autoUpdate: Boolean(arg)}).autoUpdate;
             case "openUserBrowser":
                 return openUserBrowser();
+            case "chromeCommand":
+                chromeCommand = ["claim", "retryEpicClaim"].includes(arg) ? {name: arg, at: Date.now()} : null;
+                return chromeCommand !== null;
             case "openDataFolder":
                 openFolder(DATA_DIR);
                 return true;
@@ -423,6 +456,11 @@ async function main() {
     if (IS_WINDOWS && !INSTALLED && !config.shortcutOffered) {
         writeConfig({shortcutOffered: true});
         await createDesktopShortcut().catch((e) => log("shortcut failed", e));
+    }
+    if (uiPage) {
+        await uiPage.evaluate(() => chrome.storage.local.set({isDesktopApp: true}))
+            .then(() => startChromeLinkServer((snapshot) => uiPage.evaluate((chromeLink) => chrome.storage.local.set({chromeLink}), snapshot)))
+            .catch((e) => log("chrome link not started", e));
     }
     updater.start();
     log("ready");

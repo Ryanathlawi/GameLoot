@@ -2577,3 +2577,17 @@ select.field option::checkmark {
   gap: 8px;
   margin-top: 8px;
 }
+
+.s-chrome {
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+.log .log-chrome {
+  flex: none;
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  color: var(--muted);
+  font-size: 11.5px;
+}

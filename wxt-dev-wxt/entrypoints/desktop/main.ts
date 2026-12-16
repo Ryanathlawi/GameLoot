@@ -21,6 +21,7 @@ import {armRedeemCode} from "@/entrypoints/utils/redeemHandoff.ts";
 import {ACTIVITY_LOG_KEY, type ActivityEntry} from "@/entrypoints/utils/activityLog.ts";
 import {ALARM_NAME, FIRST_CLAIM_ALARM} from "@/entrypoints/utils/scheduling.ts";
 import {canClaimFromCard, isListOnly, isPickablePlatform, LIST_ONLY_KEY, type PickablePlatform} from "@/entrypoints/utils/listOnly.ts";
+import {CHROME_LINK_KEY, CHROME_LINK_ON_KEY, isChromeLive, linkedStores, readChromeLink} from "@/entrypoints/utils/chromeLink.ts";
 import {CLAIM_PROGRESS_KEY, readClaimProgress} from "@/entrypoints/utils/claimProgress.ts";
 import {STEAM_REVIEW_TIERS} from "@/entrypoints/utils/steamReviews.ts";
 import {EXTERNAL_PLATFORM_DEFAULTS, EXTERNAL_PLATFORM_STORAGE_KEYS, EXTERNAL_PLATFORM_STORE_NAMES, type ExternalPlatform} from "@/entrypoints/utils/primeGamingGiveaway.ts";
@@ -132,9 +133,21 @@ function prefs(): DesktopPrefs {
     return {...DEFAULT_PREFS, ...(stored && typeof stored === "object" ? stored as Partial<DesktopPrefs> : {})};
 }
 
+function isLinked(platform: string): boolean {
+    return linkedStores(S).includes(platform as Platforms);
+}
+
+function chromeSeen(): string {
+    const at = readChromeLink(S)?.at ?? 0;
+    return isChromeLive(at) ? "كروم متصل الآن" : `آخر اتصال بكروم ${relative(at)}`;
+}
+
 function currentGames(): FreeGame[] {
     const epic = withEpicClaimStatus(list<FreeGame>("epicGames"), list<string>(EPIC_CLAIMED_KEY), list<string>(EPIC_UNAVAILABLE_KEY));
-    return withoutEnded([...epic, ...list<FreeGame>("primeGamingGames"), ...list<FreeGame>("steamGames"), ...list<FreeGame>("gogGames"), ...list<FreeGame>("indieGalaGames")]);
+    const local = [...epic, ...list<FreeGame>("primeGamingGames"), ...list<FreeGame>("steamGames"), ...list<FreeGame>("gogGames"), ...list<FreeGame>("indieGalaGames")];
+    const fromChrome = (readChromeLink(S)?.games ?? []).filter((game) => isLinked(game.platform));
+    const chromeKeys = new Set(fromChrome.map(gameKey));
+    return withoutEnded([...fromChrome, ...local.filter((game) => !chromeKeys.has(gameKey(game)))]);
 }
 
 function upcomingGames(): FreeGame[] {
@@ -158,8 +171,10 @@ function pending(): PendingRedemption[] {
     return list<unknown>(PENDING_REDEMPTIONS_STORAGE_KEY).map(readPendingRedemption).filter((entry): entry is PendingRedemption => entry !== null);
 }
 
-function activity(): ActivityEntry[] {
-    return list<ActivityEntry>(ACTIVITY_LOG_KEY).filter((entry) => entry && typeof entry.text === "string").slice().reverse();
+function activity(): (ActivityEntry & {chrome?: boolean})[] {
+    const own = list<ActivityEntry>(ACTIVITY_LOG_KEY).filter((entry) => entry && typeof entry.text === "string");
+    const chrome = (readChromeLink(S)?.activity ?? []).map((entry) => ({...entry, chrome: true}));
+    return [...own, ...chrome].sort((a, b) => b.at.localeCompare(a.at));
 }
 
 function storeInfo(platform: string) {
@@ -168,21 +183,23 @@ function storeInfo(platform: string) {
 
 function storeOn(platform: Platforms): boolean {
     const store = storeInfo(platform)!;
-    return bool(store.flag, store.byDefault);
+    return isLinked(platform) || bool(store.flag, store.byDefault);
 }
 
 function storeProblem(platform: Platforms): HealthError | null {
+    if (isLinked(platform)) return readChromeLink(S)!.stores[platform]!.problem ?? null;
     return activeProblem(S[healthKey(platform, "claim")] as PlatformHealth | null)
         ?? activeProblem(S[healthKey(platform, "check")] as PlatformHealth | null);
 }
 
 function loginState(platform: Platforms): boolean | null {
+    if (isLinked(platform)) return true;
     const value = S[LOGIN_STATE_KEYS[platform]];
     return typeof value === "boolean" ? value : null;
 }
 
 function isClaiming(): boolean {
-    return S.isClaiming === true;
+    return S.isClaiming === true || readChromeLink(S)?.isClaiming === true;
 }
 
 function listOnly(): boolean {
@@ -190,7 +207,7 @@ function listOnly(): boolean {
 }
 
 function counter(): number {
-    const value = Number(S.counter);
+    const value = (Number(S.counter) || 0) + (readChromeLink(S)?.counter ?? 0);
     return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
 }
 
@@ -211,6 +228,11 @@ function alerts(): Alert[] {
         const problem = storeProblem(platform);
         if (problem) out.push({kind: "bad", text: `${platform}: ${healthLabel(problem.problem)}`, action: () => openHealthDialog(platform, problem)});
         if (loginState(platform) === false) out.push({kind: "warn", text: `${platform}: سجّل الدخول ليُجمع منه`, action: () => openTab(storeLoginUrl(platform, S.primeGamingRegionalHost))});
+    }
+    if (linkedStores(S).length) {
+        const link = readChromeLink(S)!;
+        if (!link.auto) out.push({kind: "warn", text: "الجمع التلقائي متوقف في إضافة كروم", action: openSettingsStores});
+        if (link.codes) out.push({kind: "info", text: "عندك كود ينتظرك في إضافة كروم", action: openSettingsStores});
     }
     const codes = pending().length;
     if (codes) out.push({kind: "info", text: codes === 1 ? "كود ينتظر تفعيلك" : `${codes} أكواد تنتظر تفعيلك`, action: () => go("codes")});
@@ -245,9 +267,21 @@ async function setPrefs(patch: Partial<DesktopPrefs>): Promise<void> {
     applyPrefs();
 }
 
+function openSettingsStores(): void {
+    settingsTab = "stores";
+    go("settings");
+}
+
+function askChrome(command: "claim" | "retryEpicClaim"): void {
+    void callNative("chromeCommand", command);
+    if (isChromeLive(readChromeLink(S)?.at ?? 0)) toast("وصل الطلب لكروم", "يبدأ الجمع فيه خلال نصف دقيقة.", "bolt");
+    else toast("افتح كروم", "متاجرك متصلة منه، ويبدأ الجمع أول ما تفتحه.", "external");
+}
+
 function claimNow(): void {
     if (isClaiming()) return;
     void send("claim");
+    if (linkedStores(S).length) return askChrome("claim");
     toast(listOnly() ? "بدأ الفحص" : "بدأ الجمع", listOnly() ? "يفحص المتاجر ويعرض ألعابها." : "تُفتح صفحات المتاجر واحدة تلو الأخرى.", "bolt");
 }
 
@@ -343,7 +377,7 @@ function plural(n: number, one: string, two: string, few: string, many: string):
 
 function statusText(): string {
     if (isClaiming()) return runStatusLabel(listOnly(), readClaimProgress(S[CLAIM_PROGRESS_KEY]));
-    if (!bool("active", true)) return "الجمع التلقائي متوقف";
+    if (!bool("active", true)) return linkedStores(S).length && readChromeLink(S)!.auto ? "كروم يجمع عنك" : "الجمع التلقائي متوقف";
     if (S.claimFrequency === ClaimFrequency.BROWSER_START) return "يفحص عند تشغيل البرنامج";
     return nextRunAt ? `الفحص القادم ${clock(nextRunAt)}` : "الجمع التلقائي يعمل";
 }
@@ -403,7 +437,7 @@ function primaryAction(game: FreeGame): HTMLElement[] {
     if (isClaiming()) {
         return [button([icon("bolt", "icon sm"), runStatusLabel(listOnly(), readClaimProgress(S[CLAIM_PROGRESS_KEY]))], () => {}, "btn-primary", {disabled: true}), page];
     }
-    if (listOnly() && canClaimFromCard(game, true, pickable())) {
+    if (listOnly() && !isLinked(game.platform) && canClaimFromCard(game, true, pickable())) {
         return [button([icon("bolt", "icon sm"), "اجمعها الآن"], () => claimOne(game), "btn-primary"), page];
     }
     return [button([icon("bolt", "icon sm"), listOnly() ? t("checkNowButton") : t("claimNowButton")], claimNow, "btn-primary"), page];
@@ -422,6 +456,7 @@ function storeStatus(platform: Platforms): HTMLElement {
     if (!storeOn(platform)) return h("button", {type: "button", class: "s-st off", onclick: () => void setKey(storeInfo(platform)!.flag, true)}, "شغّله");
     const problem = storeProblem(platform);
     if (problem) return h("button", {type: "button", class: "s-st bad", onclick: () => openHealthDialog(platform, problem)}, healthLabel(problem.problem));
+    if (isLinked(platform)) return h("span", {class: "s-st ok", title: chromeSeen()}, "متصل من كروم");
     const state = loginState(platform);
     if (platform === Platforms.PrimeGaming && state === true && S.primeGamingHasPrime === false) return h("span", {class: "s-st warn", title: t("primeNoMembershipTooltip")}, t("primeNoMembership"));
     if (state === true) return h("span", {class: "s-st ok"}, "متصل");
@@ -567,6 +602,7 @@ function homePage(): HTMLElement {
         h("h3", null, "متاجرك", h("button", {type: "button", class: "link", onclick: () => go("settings")}, "إدارة")),
         STORES.map(({platform}) => h("div", {class: `s-row${storeOn(platform) ? "" : " off"}`}, storeMark(platform), h("span", {class: "s-name"}, platform), storeStatus(platform))),
         h("div", {class: "s-foot"}, h("i", {class: `run-dot${isClaiming() ? " live" : bool("active", true) ? " on" : ""}`}), statusText()),
+        linkedStores(S).length ? h("div", {class: "s-foot s-chrome"}, icon("external", "icon sm"), chromeSeen()) : null,
     );
 
     return h("main", {class: "main page-home"},
@@ -712,7 +748,7 @@ function codesPage(): HTMLElement {
 function logPage(): HTMLElement {
     const q = logQuery.trim().toLowerCase();
     const entries = activity().filter((e) => !q || `${e.text} ${describeLog(e.text).text}`.toLowerCase().includes(q));
-    const groups = new Map<string, ActivityEntry[]>();
+    const groups = new Map<string, ReturnType<typeof activity>>();
     for (const entry of entries) groups.set(dayOf(entry.at), [...(groups.get(dayOf(entry.at)) ?? []), entry]);
     const searchBox = h("label", {class: "search glass log-search"}, icon("search", "icon sm"), h("input", {
         type: "search", placeholder: "ابحث في السجل", value: logQuery, "aria-label": "ابحث في السجل",
@@ -738,7 +774,7 @@ function logPage(): HTMLElement {
             h("h3", null, day),
             h("ol", {class: "log glass"}, items.map((entry) => {
                 const line = describeLog(entry.text);
-                return h("li", {key: entry.at + entry.text}, h("i", {class: `dot ${line.kind}`}), h("span", {title: entry.text}, line.text), h("time", null, timeOf(entry.at)));
+                return h("li", {key: entry.at + entry.text}, h("i", {class: `dot ${line.kind}`}), h("span", {title: entry.text}, line.text), entry.chrome ? h("small", {class: "log-chrome"}, "كروم") : null, h("time", null, timeOf(entry.at)));
             })),
         )) : emptyState("list", q ? "لا نتائج" : "السجل فارغ", q ? "جرّب كلمة أخرى." : "أول ما يفحص البرنامج المتاجر يكتب لك هنا وش صار."),
     );
@@ -799,13 +835,13 @@ function settingsPage(): HTMLElement {
         const on = storeOn(platform);
         return h("section", {class: `store-card${on ? "" : " off"}`, key: platform},
             h("div", {class: "set-store"}, storeMark(platform), h("div", null, h("b", null, platform), h("small", null, storeInfo(platform)!.about)),
-                h("div", {class: "grow"}), on ? storeStatus(platform) : null, toggle(on, (v) => void setKey(storeInfo(platform)!.flag, v), platform)),
-            on && options.length ? h("div", {class: "set-sub"}, options) : null,
+                h("div", {class: "grow"}), on ? storeStatus(platform) : null, isLinked(platform) ? null : toggle(on, (v) => void setKey(storeInfo(platform)!.flag, v), platform)),
+            on && options.length && !isLinked(platform) ? h("div", {class: "set-sub"}, options) : null,
         );
     };
     const tabs: {id: SettingsTab; label: string; hint: string; icon: IconName; needsApp?: boolean; view: () => Child}[] = [
         {id: "stores", label: "المتاجر", hint: "شغّل متاجرك وسجّل دخولك", icon: "store", view: () => [
-            chromeOffer(),
+            chromeLinkRow() ?? chromeOffer(),
             storeCard(Platforms.Epic,
                 row(t("epicSales"), "ألعاب صارت مجانية لفترة غير اللعبة الأسبوعية", toggle(bool("epicSalesCheck", true), (v) => void setKey("epicSalesCheck", v), t("epicSales"))),
                 row(t("epicAndroid"), "تنضاف لحسابك وتحمّلها من تطبيق Epic على جوالك", toggle(bool("epicAndroidCheck", false), (v) => void setKey("epicAndroidCheck", v), t("epicAndroid"))),
@@ -908,21 +944,25 @@ function openChromeDialog(): void {
                 copyButton("انسخ المسار", nativeInfo?.extensionDir ?? "")),
             step("خلاص، صارت في كروم", "اضغط علامة القطعة جنب شريط العنوان، ثم GamesCollect، ثم \"الواجهة الكاملة\"."),
         ),
+        h("p", null, "المتجر اللي تسجّل دخولك فيه من كروم يظهر هنا «متصل من كروم»، ويوقف جمعه هنا عشان ما يتكرر."),
         h("p", {class: "dialog-detail"}, "لا تحذف البرنامج بعد التركيب، لأن كروم يقرأ الإضافة من مجلده."),
         h("div", {class: "dialog-actions"},
-            button([icon("check", "icon sm"), "ركّبتها، أوقف الجمع هنا"], () => {
+            button([icon("check", "icon sm"), "تم، ركّبتها"], () => {
                 dialog.close();
-                void setKey("active", false).then(() => {
-                    onboardStep = null;
-                    void setPrefs({onboarded: true});
-                    renderOnboarding();
-                    toast("كروم يكمّل عنك", "وقفنا الجمع التلقائي هنا عشان ما يتكرر.", "check");
-                });
+                toast("باقي تسجيل الدخول", "أول ما تسجّل دخولك في كروم يظهر لك هنا.", "check");
             }, "btn-primary"),
             button("إغلاق", () => dialog.close()),
         ),
     ));
     dialog.showModal();
+}
+
+function chromeLinkRow(): HTMLElement | null {
+    if (!S[CHROME_LINK_KEY]) return null;
+    const on = bool(CHROME_LINK_ON_KEY, true);
+    return h("div", {class: "chrome-offer"}, icon("external"),
+        h("div", null, h("b", null, "مربوط بإضافة كروم"), h("small", null, on ? `${chromeSeen()}، وتوصل حالة الدخول والألعاب فقط` : "الربط متوقف")),
+        toggle(on, (v) => void setKey(CHROME_LINK_ON_KEY, v), "الربط بإضافة كروم"));
 }
 
 function chromeOffer(): HTMLElement | null {
@@ -1028,10 +1068,12 @@ function openHealthDialog(platform: Platforms, problem: HealthError): void {
         h("p", {class: "dialog-detail", dir: "ltr"}, healthTooltip(problem)),
         h("div", {class: "dialog-actions"},
             retry ? button(t("healthRetry"), () => {
-                void send("retryEpicClaim");
+                if (isLinked(platform)) askChrome("retryEpicClaim");
+                else void send("retryEpicClaim");
                 close();
             }, "btn-primary") : button("انسخ تفاصيل المشكلة", () => {
-                void openProblemReport({platform, problem: problem.problem}).then(() => toast("نُسخ التقرير", "في الحافظة.", "copy"));
+                if (isLinked(platform)) void navigator.clipboard.writeText(`${platform} ${problem.problem} ${problem.detailKey ?? ""} ${problem.detail} ${problem.at}`).then(() => toast("نُسخت التفاصيل", "في الحافظة.", "copy"));
+                else void openProblemReport({platform, problem: problem.problem}).then(() => toast("نُسخ التقرير", "في الحافظة.", "copy"));
             }, "btn-primary"),
             button(t("dialogClose"), close),
         ),
@@ -1089,7 +1131,7 @@ function renderOnboarding(): void {
             h("h2", null, "سجّل دخولك في متاجرك"),
             h("p", null, "شغّل المتاجر التي تريدها، واضغط \"سجّل الدخول\" لكل متجر، تفتح صفحته الرسمية وتسجّل كما في أي متصفح، مرة واحدة فقط."),
             h("div", {class: "picks"}, STORES.map(({platform, flag, byDefault, about}) => {
-                const on = bool(flag, byDefault);
+                const on = isLinked(platform) || bool(flag, byDefault);
                 const state = loginState(platform);
                 return h("div", {class: `pick${on ? "" : " off"}`},
                     storeMark(platform),
@@ -1097,7 +1139,7 @@ function renderOnboarding(): void {
                     h("div", {class: "grow"}),
                     on ? (state === true ? h("span", {class: "pick-done"}, icon("check", "icon sm"), "متصل")
                         : h("button", {type: "button", class: "pick-act", onclick: () => openTab(storeLoginUrl(platform, S.primeGamingRegionalHost))}, "سجّل الدخول")) : null,
-                    toggle(on, (v) => void setKey(flag, v).then(renderOnboarding), platform),
+                    isLinked(platform) ? null : toggle(on, (v) => void setKey(flag, v).then(renderOnboarding), platform),
                 );
             })),
             chromeOffer(),
@@ -1381,7 +1423,8 @@ async function start(): Promise<void> {
             else delete S[key];
         }
         const now = counter();
-        if (lastCounter !== null && now > lastCounter) celebrate(now - lastCounter);
+        const linkJustStarted = CHROME_LINK_ON_KEY in changes || (CHROME_LINK_KEY in changes && !changes[CHROME_LINK_KEY].oldValue);
+        if (!linkJustStarted && lastCounter !== null && now > lastCounter) celebrate(now - lastCounter);
         lastCounter = now;
         if ("isClaiming" in changes || "claimFrequency" in changes || "active" in changes) void refreshNextRun();
         scheduleRender();

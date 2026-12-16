@@ -167,6 +167,7 @@ import {
   recordHealthError,
   recordHealthOk,
 } from "@/entrypoints/utils/health.ts";
+import {CHROME_LINK_KEY, CHROME_LINK_ON_KEY, linkedStores, startChromeLink} from "@/entrypoints/utils/chromeLink.ts";
 import {logActivity, logError, pageAddress} from "@/entrypoints/utils/activityLog.ts";
 import {scrubText} from "@/entrypoints/utils/diagnosticText.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
@@ -307,6 +308,9 @@ export const background = {
     // re-syncs. Started before the alarm setup so a claim run, which waits for
     // it (see runFreeGamesChecks), can't get ahead of it.
     const contentScriptsSynced = this.syncContentScripts();
+
+    void startChromeLink(() => this.readGrantedAccess(), (action) => this.answerMessage({target: "background", action} as MessageRequest))
+        .catch((e) => logError("chromeLink", e));
 
     // Initialize alarms on startup
     await this.initializeAlarms();
@@ -567,7 +571,8 @@ export const background = {
     this.listOnlyThisRun = isListOnly(listOnly);
     // Asked before each store: switched on during the run (Epic's claims can
     // take minutes), list-only mode stops the claims still to come.
-    const shouldClaim = async () => !this.listOnlyThisRun && !(await this.readListOnly());
+    const linked = linkedStores((await getStorageItems([CHROME_LINK_KEY, CHROME_LINK_ON_KEY])) ?? {});
+    const shouldClaim = async (platform: Platforms) => !linked.includes(platform) && !this.listOnlyThisRun && !(await this.readListOnly());
     // Flag AND granted hosts (see hasAccessFor): a flag left on while its
     // hosts aren't granted (e.g. revoked, or set before an update) is off.
     const granted = await this.readGrantedAccess();
@@ -583,15 +588,15 @@ export const background = {
     // No fallback tab for Epic: the store page it used to scrape lost those
     // selectors in Epic's 2026 redesign, and the API rarely fails for long.
     // Its extras are listed whenever Epic is on, claiming or not.
-    await this.runStoreCheck(Platforms.Epic, claimEpic, async () => this.getEpicGamesList(claimEpic && await shouldClaim(), force, claimEpic));
-    await this.runStoreCheck(Platforms.Steam, claimSteam, async () => this.getSteamGamesList(claimSteam && await shouldClaim(), force), STEAM_GAMES_URL);
+    await this.runStoreCheck(Platforms.Epic, claimEpic, async () => this.getEpicGamesList(claimEpic && await shouldClaim(Platforms.Epic), force, claimEpic));
+    await this.runStoreCheck(Platforms.Steam, claimSteam, async () => this.getSteamGamesList(claimSteam && await shouldClaim(Platforms.Steam), force), STEAM_GAMES_URL);
     // Skipped entirely (not just un-claimed) when disabled — unlike the other
     // platforms' public/no-auth APIs, GOG's status endpoint needs the user's
     // session and has genuine failure modes (signed out, transport errors)
     // worth avoiding altogether when the user doesn't want GOG at all.
     if (claimGog) {
       try {
-        await this.checkGog(force, await shouldClaim());
+        await this.checkGog(force, await shouldClaim(Platforms.GOG));
       } catch (e) {
         console.error("checkGog failed:", e);
         await logError("checkGog", e);
@@ -601,7 +606,7 @@ export const background = {
     // independent (different storage keys, different tab targets), so the
     // order is purely a preference, not a correctness requirement.
     try {
-      await this.checkIndieGalaWheel(spinWheel && await shouldClaim());
+      await this.checkIndieGalaWheel(spinWheel && await shouldClaim(Platforms.IndieGala));
     } catch (e) {
       console.error("checkIndieGalaWheel failed:", e);
       await logError("checkIndieGalaWheel", e);
@@ -610,11 +615,11 @@ export const background = {
     // blocks the cross-origin fetch, which would just fail every run.
     if (canReachIndieGala) {
       await this.runStoreCheck(
-          Platforms.IndieGala, claimIndieGala, async () => this.getIndieGalaGamesList(claimIndieGala && await shouldClaim(), force), INDIEGALA_FREEBIES_URL
+          Platforms.IndieGala, claimIndieGala, async () => this.getIndieGalaGamesList(claimIndieGala && await shouldClaim(Platforms.IndieGala), force), INDIEGALA_FREEBIES_URL
       );
     }
     try {
-      await this.checkPrimeGaming(claimPrimeGaming, force, await shouldClaim());
+      await this.checkPrimeGaming(claimPrimeGaming, force, await shouldClaim(Platforms.PrimeGaming));
     } catch (e) {
       if (claimPrimeGaming) await this.recordStoreFailure(Platforms.PrimeGaming, e);
       else console.error("checkPrimeGaming failed:", e);
