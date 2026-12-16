@@ -57,7 +57,14 @@ jobs:
         run: |
           $setup = "$PWD\dist\GamesCollect-Setup.exe"
           $dir = "$env:LOCALAPPDATA\Programs\GamesCollect"
-          $p = Start-Process $setup '/S' -PassThru; $p.WaitForExit()
-          if ($p.ExitCode -ne 0) { throw 'install failed' }
-          $p = Start-Process $setup '/S /UPDATE' -WorkingDirectory $dir -PassThru; $p.WaitForExit()
-          if ($p.ExitCode -ne 0 -or -not (Test-Path "$dir\GamesCollect.exe") -or -not (Test-Path "$dir\app\main.mjs")) { throw 'update failed' }
+          function Invoke-Setup([string]$arguments, [string]$cwd) {
+            $info = New-Object Diagnostics.ProcessStartInfo $setup, $arguments
+            $info.UseShellExecute = $false
+            $info.WorkingDirectory = $cwd
+            $p = [Diagnostics.Process]::Start($info)
+            $p.WaitForExit()
+            Get-Content "$env:LOCALAPPDATA\GamesCollect\app.log" -ErrorAction SilentlyContinue
+            if ($p.ExitCode -ne 0 -or -not (Test-Path "$dir\GamesCollect.exe") -or -not (Test-Path "$dir\app\main.mjs")) { throw "$arguments failed with $($p.ExitCode)" }
+          }
+          Invoke-Setup "/S" $PWD
+          Invoke-Setup "/S /UPDATE" $dir
