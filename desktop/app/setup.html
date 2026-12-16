@@ -3,51 +3,118 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GameLoot: التجهيز</title>
+  <title>GamesCollect: التجهيز</title>
   <style>
-    :root { color-scheme: dark; }
+    :root { color-scheme: dark; --coin: #ffc34d; --ok: #6fd39c; --muted: #a9b0bf; }
+    * { box-sizing: border-box; }
     body {
-      margin: 0; min-height: 100vh; display: grid; place-items: center;
-      font-family: "Segoe UI", Tahoma, sans-serif; color: #eaf2fa;
-      background: radial-gradient(700px 400px at 70% 0%, rgba(255,255,255,.12), transparent 60%), #07080b;
+      margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px;
+      font-family: "Segoe UI", Tahoma, sans-serif; color: #f4f5f8; background: #07080b;
     }
-    .card {
-      width: min(460px, calc(100vw - 40px)); padding: 34px 30px; border-radius: 22px; text-align: center;
-      background: #12141b; box-shadow: inset 0 0 0 1px rgba(255,255,255,.42), 0 30px 60px -30px rgba(255,255,255,.4);
+    main { width: min(620px, 100%); padding: 30px 34px 26px; border-radius: 24px; background: #11131a; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+    h1 { margin: 0 0 4px; font-size: 27px; text-align: center; }
+    p { margin: 0; }
+    #msg { color: var(--muted); text-align: center; line-height: 1.7; }
+    .scene { position: relative; height: 168px; margin-bottom: 14px; overflow: hidden; }
+    .shield { position: absolute; left: 50%; bottom: 0; width: 132px; margin-left: -66px; animation: breathe 3.4s ease-in-out infinite; }
+    .shield .tick { stroke-dasharray: 60; stroke-dashoffset: 60; animation: tick 3.4s ease-out infinite; }
+    .drop { position: absolute; top: -50px; width: 38px; animation: drop 3.4s cubic-bezier(.5,0,.7,1) infinite; }
+    .drop:nth-child(1) { left: calc(50% - 120px); --to: 101px; }
+    .drop:nth-child(2) { left: calc(50% - 19px); --to: 0px; animation-delay: -1.1s; }
+    .drop:nth-child(3) { left: calc(50% + 82px); --to: -101px; animation-delay: -2.2s; }
+    @keyframes drop {
+      0% { transform: translate(0, 0) rotate(0); opacity: 0; }
+      12% { opacity: 1; }
+      55% { transform: translate(calc(var(--to) * .5), 62px) rotate(200deg); opacity: 1; }
+      78%, 100% { transform: translate(var(--to), 128px) rotate(360deg) scale(.35); opacity: 0; }
     }
-    svg { width: 88px; height: 88px; filter: drop-shadow(0 8px 18px rgba(232,154,18,.45)); animation: spin 1.8s linear infinite; }
-    .done svg, .error svg { animation: none; }
-    @keyframes spin { to { transform: perspective(240px) rotateY(360deg); } }
-    h1 { margin: 16px 0 6px; font-size: 26px; }
-    p { margin: 0 0 20px; color: #93a4b8; line-height: 1.6; }
-    .bar { height: 12px; border-radius: 99px; background: #1f2a38; overflow: hidden; }
-    .bar span { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #c9ccd6, #ffffff); transition: width .4s ease; }
-    .pct { margin-top: 10px; color: #ffffff; font-weight: 700; font-size: 20px; }
-    .error .pct { color: #ff5d7a; }
-    small { display: block; margin-top: 18px; color: #74859a; }
-    .done small, .error small { display: none; }
-    @media (prefers-reduced-motion: reduce) { svg { animation: none; } }
+    @keyframes breathe { 50% { transform: scale(1.04); } }
+    @keyframes tick { 0%, 25% { stroke-dashoffset: 60; } 50%, 90% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    .bar { position: relative; height: 14px; margin: 24px 0 8px; border-radius: 99px; background: #05060a; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+    .bar i { display: block; height: 100%; width: 0; min-width: 14px; border-radius: 99px; background: var(--coin); transition: width .6s ease; }
+    .bar svg { position: absolute; top: 50%; right: 0; width: 34px; margin: -17px -17px 0 0; transition: right .6s ease, transform .6s ease; }
+    #pct { font-weight: 700; font-size: 19px; text-align: center; font-variant-numeric: tabular-nums; }
+    .joke { display: grid; place-items: center; min-height: 74px; margin: 18px 0; padding: 12px 20px; border: 1.5px dashed rgba(255,195,77,.45); border-radius: 18px; text-align: center; font-size: 17px; line-height: 1.6; }
+    .joke span { transition: opacity .35s, transform .35s; }
+    .joke span.out { opacity: 0; transform: translateY(8px); }
+    ul { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; margin: 0 0 18px; padding: 0; list-style: none; }
+    li { display: flex; gap: 10px; font-size: 14px; line-height: 1.55; animation: rise .6s ease backwards; }
+    li:nth-child(2) { animation-delay: .25s; } li:nth-child(3) { animation-delay: .5s; } li:nth-child(4) { animation-delay: .75s; }
+    li svg { flex: none; width: 19px; height: 19px; margin-top: 2px; color: var(--ok); }
+    @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+    footer { padding-top: 15px; border-top: 1px solid rgba(255,255,255,.1); color: var(--muted); font-size: 13.5px; text-align: center; line-height: 1.7; }
+    footer b { color: #f4f5f8; }
+    .done .drop, .error .scene, .error .joke { display: none; }
+    .done .shield, .done .shield .tick { animation: none; stroke-dashoffset: 0; }
+    .error #pct { color: #ff7383; }
+    @media (max-width: 540px) { ul { grid-template-columns: 1fr; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before { animation: none !important; transition: none !important; }
+      .drop { display: none; }
+      .shield .tick { stroke-dashoffset: 0; }
+    }
   </style>
 </head>
 <body>
-  <main class="card" id="card">
-    <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#FFC34D"/><circle cx="24" cy="24" r="22" fill="none" stroke="#E89A12" stroke-width="2"/><circle cx="24" cy="24" r="16.5" fill="none" stroke="#E89A12" stroke-width="1.6" stroke-dasharray="2.2 2.6"/><path d="M14.2 20.4h3.2v-3.2h3.6v3.2h3.2V24h-3.2v3.2h-3.6V24h-3.2Z" fill="#1A1433" transform="translate(-1.2 0.4)"/><circle cx="30.2" cy="21.2" r="2.5" fill="#1A1433"/><circle cx="34.6" cy="25.6" r="2.5" fill="#1A1433"/></svg>
-    <h1>نجهّز <span dir="ltr">GameLoot</span></h1>
-    <p id="msg">مرة واحدة فقط: ينزّل البرنامج متصفحًا خاصًا به، تُحفظ فيه حسابات المتاجر بعيدًا عن متصفحك.</p>
-    <div class="bar"><span id="fill"></span></div>
-    <div class="pct" id="pct">0%</div>
-    <small>لا تغلق هذه الصفحة حتى يكتمل التنزيل.</small>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="coin" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FFC34D"/><circle cx="24" cy="24" r="22" fill="none" stroke="#E89A12" stroke-width="2"/><circle cx="24" cy="24" r="16.5" fill="none" stroke="#E89A12" stroke-width="1.6" stroke-dasharray="2.2 2.6"/><path d="M14.2 20.4h3.2v-3.2h3.6v3.2h3.2V24h-3.2v3.2h-3.6V24h-3.2Z" fill="#1A1433" transform="translate(-1.2 0.4)"/><circle cx="30.2" cy="21.2" r="2.5" fill="#1A1433"/><circle cx="34.6" cy="25.6" r="2.5" fill="#1A1433"/></symbol>
+    <symbol id="ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+  <main id="card">
+    <div class="scene" aria-hidden="true">
+      <svg class="drop"><use href="#coin"/></svg>
+      <svg class="drop"><use href="#coin"/></svg>
+      <svg class="drop"><use href="#coin"/></svg>
+      <svg class="shield" viewBox="0 0 120 132"><path d="M60 6 12 23v39c0 31 20 53 48 64 28-11 48-33 48-64V23Z" fill="#1a1d27" stroke="#6fd39c" stroke-width="4" stroke-linejoin="round"/><path class="tick" d="m40 66 14 14 27-29" fill="none" stroke="#6fd39c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <h1>نجهّز لك <span dir="ltr">GamesCollect</span></h1>
+    <p id="msg" role="status">تجهيز لمرة واحدة فقط، وبعدها يفتح البرنامج على طول</p>
+    <div class="bar"><i id="fill"></i><svg id="roll" viewBox="0 0 48 48" aria-hidden="true"><use href="#coin"/></svg></div>
+    <p id="pct">0%</p>
+    <div class="joke"><span id="joke">لا تسكّرها تكفى، ترى اللعبة المجانية تزعل</span></div>
+    <ul>
+      <li><svg><use href="#ok"/></svg>ينزّل متصفح كروم مستقل للبرنامج من خوادم Playwright الرسمية</li>
+      <li><svg><use href="#ok"/></svg>متصفحك الحالي وكلمات مرورك المحفوظة ما نلمسها</li>
+      <li><svg><use href="#ok"/></svg>كل شيء يبقى في جهازك، وما ينرسل لنا شيء عنك</li>
+      <li><svg><use href="#ok"/></svg>ما عجبك؟ تحذفه بالكامل من الإعدادات بضغطة</li>
+    </ul>
+    <footer>صُنع بيدي، أنا <b>ريان الأثلاوي</b>، وأي شيء يقلقك تلقى له جواب داخل البرنامج</footer>
   </main>
   <script>
-    const t = new URLSearchParams(location.search).get("t");
-    const events = new EventSource("/setup/events?t=" + encodeURIComponent(t));
+    const jokes = [
+      "لا تسكّرها تكفى، ترى اللعبة المجانية تزعل",
+      "محفظتك تسلّم عليك وتقول كثّر الله خيرك",
+      "عندك 200 لعبة ما لعبتها؟ عادي نزيدهم",
+      "النت بطيء؟ سوّ لك شاهي وارجع، حنا قاعدين نشتغل",
+      "ببلاش كثّر منه، هذا شعارنا الرسمي",
+      "ولا ريال بيطلع من جيبك، إلا لو طلبت عشا",
+      "إذا أحد سألك وش تسوي قل له أستثمر في مستقبلي",
+      "قربنا نخلص، لا تقوم الحين وتندم",
+    ];
+    const $ = (id) => document.getElementById(id);
+    let n = 0;
+    const timer = setInterval(() => {
+      $("joke").classList.add("out");
+      setTimeout(() => {
+        $("joke").textContent = jokes[n = (n + 1) % jokes.length];
+        $("joke").classList.remove("out");
+      }, 360);
+    }, 5500);
+    const events = new EventSource("/setup/events?t=" + encodeURIComponent(new URLSearchParams(location.search).get("t")));
     events.onmessage = (e) => {
       const s = JSON.parse(e.data);
-      document.getElementById("fill").style.width = (s.percent || 0) + "%";
-      document.getElementById("pct").textContent = s.phase === "error" ? "تعذّر" : (s.percent || 0) + "%";
-      if (s.message) document.getElementById("msg").textContent = s.message;
-      document.getElementById("card").className = "card " + (s.phase || "");
-      if (s.phase === "done" || s.phase === "error") events.close();
+      const p = s.percent || 0;
+      $("fill").style.width = p + "%";
+      $("roll").style.right = p + "%";
+      $("roll").style.transform = "rotate(" + p * -10 + "deg)";
+      $("pct").textContent = s.phase === "error" ? "تعذّر التجهيز" : p + "%";
+      if (s.message) $("msg").textContent = s.message;
+      $("card").className = s.phase || "";
+      if (s.phase === "done" || s.phase === "error") {
+        events.close();
+        clearInterval(timer);
+        $("joke").textContent = "مبروك عليك، الحين خلّ الألعاب تجيك";
+      }
     };
   </script>
 </body>

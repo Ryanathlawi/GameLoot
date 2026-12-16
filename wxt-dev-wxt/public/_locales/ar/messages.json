@@ -1,14 +1,14 @@
 {
   "extName": {
-    "message": "GameLoot: جامع الألعاب المجانية",
+    "message": "GamesCollect: جامع الألعاب المجانية",
     "description": "Extension name in the browser's extension list and on the store pages. At most 45 characters (addons.mozilla.org limit). Keep \"Free Game Claimer\" and the store names in English."
   },
   "extDescription": {
-    "message": "يجمع الألعاب المجانية تلقائيًا من Epic Games و Steam و GOG و IndieGala و Prime Gaming. فقط ابقَ مسجّل الدخول.",
+    "message": "يجمع الألعاب المجانية تلقائيًا من Epic Games و Steam و GOG و IndieGala و Prime Gaming، فقط ابقَ مسجّل الدخول.",
     "description": "Short description in the browser's extension list and on the store pages. At most 132 characters (Chrome Web Store limit). Keep the store names in English."
   },
   "extActionTitle": {
-    "message": "GameLoot",
+    "message": "GamesCollect",
     "description": "Tooltip on the extension's toolbar button. The product name: keep it in English."
   },
   "catalogLocale": {
@@ -36,7 +36,7 @@
     }
   },
   "headerClaimingStatus": {
-    "message": "جارٍ الجمع…",
+    "message": "جارٍ الجمع",
     "description": "Popup header, after the claimed count (\"47 games claimed · Claiming…\") while a claim run is going on."
   },
   "headerClaimingProgress": {
@@ -110,7 +110,7 @@
     "description": "Small button-like link after a heart in the popup header's right corner; opens the website's donate page. About 10 characters fit."
   },
   "sponsorPillTooltip": {
-    "message": "تبرّع للمطوّر الأصلي للأداة مرة واحدة أو شهريًا. من 5$$ شهريًا يُذكر اسمك في صفحة المشروع.",
+    "message": "تبرّع للمطوّر الأصلي للأداة مرة واحدة أو شهريًا، من 5$$ شهريًا يُذكر اسمك في صفحة المشروع.",
     "description": "Tooltip on the header's Donate link. Write $$ for a dollar sign: $$5 shows as $5."
   },
   "tabsLabel": {
@@ -138,7 +138,7 @@
     "description": "Button that checks every store and claims what's free right away. Shares a row with the Auto-claim switch and doesn't wrap: keep it short."
   },
   "claimNowButtonBusy": {
-    "message": "جارٍ الجمع…",
+    "message": "جارٍ الجمع",
     "description": "The Claim now button's label while a claim run is going on (the button is disabled). Keep it short."
   },
   "checkNowButton": {
@@ -146,7 +146,7 @@
     "description": "The Claim now button's label while \"Only list games\" is on: it checks every store and lists what's free, claiming nothing. Shares a row with the Auto-claim switch and doesn't wrap: keep it short."
   },
   "checkNowButtonBusy": {
-    "message": "جارٍ الفحص…",
+    "message": "جارٍ الفحص",
     "description": "The Check now button's label while a check is going on (the button is disabled), and the popup header's status then (\"47 games claimed · Checking…\"). Keep it short."
   },
   "listOnlySwitch": {
@@ -154,7 +154,7 @@
     "description": "Settings: label of the on/off switch under Auto-claim. While it is on, checks list the stores' free games and claim nothing; the user claims each game from its card in the Free Games tab."
   },
   "listOnlyHint": {
-    "message": "يفحص المتاجر ويعرض ألعابها المجانية دون جمعها؛ اجمع ما تريد من بطاقة كل لعبة.",
+    "message": "يفحص المتاجر ويعرض ألعابها المجانية دون جمعها، اجمع ما تريد من بطاقة كل لعبة.",
     "description": "Settings: hint under the \"Only list games\" switch. A game's card is its entry in the Free Games tab, which then has a Claim button (gameClaimButton)."
   },
   "scheduleCheckLabel": {
@@ -166,7 +166,7 @@
     "description": "Settings: label before the time-of-day dropdown, shown only for \"Once a day\". The row reads \"Check [Once a day] at [Any time]\"."
   },
   "scheduleHourTooltip": {
-    "message": "فحص اليوم ينتظر هذه الساعة؛ وإن كان المتصفح مغلقًا وقتها، يعمل عند فتحه في نفس اليوم.",
+    "message": "فحص اليوم ينتظر هذه الساعة، وإن كان المتصفح مغلقًا وقتها، يعمل عند فتحه في نفس اليوم.",
     "description": "Tooltip on the time-of-day dropdown."
   },
   "scheduleAnyTime": {
@@ -220,11 +220,11 @@
     }
   },
   "loginSignedOutTooltip": {
-    "message": "لم تكن مسجّل الدخول في آخر عملية جمع، فلا يمكن جمع الألعاب. اضغط لتسجيل الدخول.",
+    "message": "لم تكن مسجّل الدخول في آخر عملية جمع، فلا يمكن جمع الألعاب، اضغط لتسجيل الدخول.",
     "description": "Tooltip on \"Log in\" when the last check found the user signed out."
   },
   "loginUncheckedTooltip": {
-    "message": "لم يُفحص بعد. اضغط لتسجيل الدخول.",
+    "message": "لم يُفحص بعد، اضغط لتسجيل الدخول.",
     "description": "Tooltip on \"Log in\" before any check has run."
   },
   "primeNoMembership": {
@@ -274,7 +274,7 @@
     "description": "Tooltip on a store's warning button, which opens an explanation of the problem."
   },
   "healthNetworkHelp": {
-    "message": "لم تستطع الإضافة الاتصال بـ $STORE$ حتى بعد إعادة المحاولة. غالبًا تُحل المشكلة وحدها. إن تكررت، تأكد أن $STORE$ يفتح في هذا المتصفح، وأن VPN أو فلتر DNS أو مانع الإعلانات لا يحجبه.",
+    "message": "لم تستطع الإضافة الاتصال بـ $STORE$ حتى بعد إعادة المحاولة، غالبًا تُحل المشكلة وحدها، إن تكررت، تأكد أن $STORE$ يفتح في هذا المتصفح، وأن VPN أو فلتر DNS أو مانع الإعلانات لا يحجبه.",
     "description": "Explanation of the \"Can't reach store\" warning, with what the user can try. $STORE$ is the store's name.",
     "placeholders": {
       "store": {
@@ -284,7 +284,7 @@
     }
   },
   "healthChangedHelp": {
-    "message": "ردّ $STORE$ بشكل لا تعرفه الإضافة، فالغالب أن المتجر غيّر صفحته. الإضافة تحتاج تحديثًا.",
+    "message": "ردّ $STORE$ بشكل لا تعرفه الإضافة، فالغالب أن المتجر غيّر صفحته، الإضافة تحتاج تحديثًا.",
     "description": "Explanation of the \"Store changed\" warning. $STORE$ is the store's name.",
     "placeholders": {
       "store": {
@@ -294,7 +294,7 @@
     }
   },
   "healthCaptchaHelp": {
-    "message": "$STORE$ يطلب حل كابتشا في التبويب المفتوح. حلّها هناك وسيكتمل الجمع وحده.",
+    "message": "$STORE$ يطلب حل كابتشا في التبويب المفتوح، حلّها هناك وسيكتمل الجمع وحده.",
     "description": "Explanation of the \"Needs captcha\" warning. $STORE$ is the store's name.",
     "placeholders": {
       "store": {
@@ -304,7 +304,7 @@
     }
   },
   "healthActionHelp": {
-    "message": "$STORE$ يطلب منك خطوة أولًا في صفحة اللعبة، مثل تأكيد عمرك أو اجتياز فحص أمني. نفّذها في التبويب المفتوح وسيكتمل الجمع وحده، أو اضغط \"أعد المحاولة\" بعدها.",
+    "message": "$STORE$ يطلب منك خطوة أولًا في صفحة اللعبة، مثل تأكيد عمرك أو اجتياز فحص أمني، نفّذها في التبويب المفتوح وسيكتمل الجمع وحده، أو اضغط \"أعد المحاولة\" بعدها.",
     "description": "Explanation of the \"Needs you\" warning. \"Try again\" is the dialog's button (healthRetry). $STORE$ is the store's name.",
     "placeholders": {
       "store": {
@@ -314,7 +314,7 @@
     }
   },
   "healthUnfinishedHelp": {
-    "message": "توقف الجمع في $STORE$ قبل إضافة اللعبة. اضغط أعد المحاولة، أو ستُعاد المحاولة في الفحص القادم.",
+    "message": "توقف الجمع في $STORE$ قبل إضافة اللعبة، اضغط أعد المحاولة، أو ستُعاد المحاولة في الفحص القادم.",
     "description": "Explanation of the \"Claim unfinished\" warning. $STORE$ is the store's name.",
     "placeholders": {
       "store": {
@@ -324,7 +324,7 @@
     }
   },
   "healthActionHelpListOnly": {
-    "message": "$STORE$ يطلب منك خطوة أولًا في صفحة اللعبة، مثل تأكيد عمرك أو اجتياز فحص أمني. نفّذها في التبويب المفتوح وسيكتمل الجمع وحده، أو اضغط \"اجمع\" في بطاقة اللعبة بعدها.",
+    "message": "$STORE$ يطلب منك خطوة أولًا في صفحة اللعبة، مثل تأكيد عمرك أو اجتياز فحص أمني، نفّذها في التبويب المفتوح وسيكتمل الجمع وحده، أو اضغط \"اجمع\" في بطاقة اللعبة بعدها.",
     "description": "Explanation of the \"Needs you\" warning while \"Only list games\" is on; the dialog has no Try again then. \"Claim\" is the button on the game's card in the Free Games tab (gameClaimButton). $STORE$ is the store's name.",
     "placeholders": {
       "store": {
@@ -334,7 +334,7 @@
     }
   },
   "healthUnfinishedHelpListOnly": {
-    "message": "توقف الجمع في $STORE$ قبل إضافة اللعبة. اضغط \"اجمع\" في بطاقة اللعبة لإعادة المحاولة.",
+    "message": "توقف الجمع في $STORE$ قبل إضافة اللعبة، اضغط \"اجمع\" في بطاقة اللعبة لإعادة المحاولة.",
     "description": "Explanation of the \"Claim unfinished\" warning while \"Only list games\" is on; the dialog has no Try again then, and no check claims the game later. \"Claim\" is the button on the game's card in the Free Games tab (gameClaimButton). $STORE$ is the store's name.",
     "placeholders": {
       "store": {
@@ -360,7 +360,7 @@
     "description": "Tooltip on Epic's \"Store changed\" warning: what went wrong. \"Get\" is the label of Epic's own button; use the label Epic's store shows in your language."
   },
   "healthEpicCheckoutUnfinished": {
-    "message": "لم يكتمل الشراء المجاني في Epic؛ ستُعاد المحاولة غدًا",
+    "message": "لم يكتمل الشراء المجاني في Epic، ستُعاد المحاولة غدًا",
     "description": "Tooltip on Epic's \"Claim unfinished\" warning: what went wrong."
   },
   "healthEpicCaptcha": {
@@ -388,7 +388,7 @@
     "description": "First option of the Min. rating dropdown: claim every free Steam game, whatever its reviews."
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ · $RATING$",
+    "message": "$PERCENT$%+، $RATING$",
     "description": "Option of the Min. rating dropdown: this share of positive reviews or more, then Steam's name for that score.",
     "placeholders": {
       "percent": {
@@ -402,7 +402,7 @@
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ · مخصص",
+    "message": "$PERCENT$%+، مخصص",
     "description": "Option of the Min. rating dropdown for a value an older version stored that matches none of the presets.",
     "placeholders": {
       "percent": {
@@ -440,7 +440,7 @@
     "description": "Settings, under Epic Games: checkbox to also claim Epic's weekly free iPhone and iPad games. Epic sells iOS games in the EU only, hence the note; use the usual short name for the EU."
   },
   "accessRequestFailed": {
-    "message": "المتصفح لم يسمح للإضافة باستخدام $SITE$. اسمح للإضافة بهذا الموقع من إعدادات الإضافات في المتصفح ثم أعد المحاولة.",
+    "message": "المتصفح لم يسمح للإضافة باستخدام $SITE$، اسمح للإضافة بهذا الموقع من إعدادات الإضافات في المتصفح ثم أعد المحاولة.",
     "description": "Settings, under a store: shown when the browser refused to grant this extension a site it needs (e.g. the user limited the extension's site access). $SITE$ is the site's host name.",
     "placeholders": {
       "site": {
@@ -450,11 +450,11 @@
     }
   },
   "captchaNotice": {
-    "message": "GameLoot: حلّ الكابتشا وسيكمل الجمع وحده.",
+    "message": "GamesCollect: حلّ الكابتشا وسيكمل الجمع وحده.",
     "description": "Banner shown on Epic's page while a captcha waits for the user. Keep \"Free Game Claimer\" in English."
   },
   "epicActionNotice": {
-    "message": "GameLoot: نفّذ ما تطلبه هذه الصفحة وسيكمل الجمع وحده.",
+    "message": "GamesCollect: نفّذ ما تطلبه هذه الصفحة وسيكمل الجمع وحده.",
     "description": "Banner shown on Epic's page while an age check or a security check waits for the user. Keep \"Free Game Claimer\" in English."
   },
   "captchaTabTitle": {
@@ -520,7 +520,7 @@
     }
   },
   "primeRegionalAccess": {
-    "message": "Amazon يحوّلك إلى $HOST$. $BUTTON$ حتى يمكن جمع ألعاب Prime Gaming من هناك.",
+    "message": "Amazon يحوّلك إلى $HOST$، $BUTTON$ حتى يمكن جمع ألعاب Prime Gaming من هناك.",
     "description": "Settings, under Prime Gaming: Amazon sends this user to their country's Prime Gaming site, which the extension needs permission for. $BUTTON$ is a button labelled with primeRegionalAccessButton: put it where the sentence needs it.",
     "placeholders": {
       "host": {
@@ -558,7 +558,7 @@
     "description": "Under the Legacy Games email field while its text isn't an email address."
   },
   "legacyEmailHint": {
-    "message": "الأكواد تُرسل لهذا الإيميل (بدون نشرة بريدية). اتركه فارغًا لتكمل كل كود بنفسك.",
+    "message": "الأكواد تُرسل لهذا الإيميل (بدون نشرة بريدية)، اتركه فارغًا لتكمل كل كود بنفسك.",
     "description": "Under the Legacy Games email field: what the address is used for."
   },
   "gamesEmpty": {
@@ -692,7 +692,7 @@
     "description": "In the Needs manual redeem list, under a Steam key: why Steam didn't activate it."
   },
   "pendingReasonSteamRateLimited": {
-    "message": "Steam يطلب استراحة بعد تفعيلات كثيرة؛ حاول لاحقًا",
+    "message": "Steam يطلب استراحة بعد تفعيلات كثيرة، حاول لاحقًا",
     "description": "In the Needs manual redeem list, under a Steam key: why Steam didn't activate it."
   },
   "pendingReasonSteamRegion": {
@@ -728,7 +728,7 @@
     "description": "In the Needs manual redeem list: the IndieGala page with a won prize showed no key."
   },
   "pendingReasonNotSteamKey": {
-    "message": "ليس مفتاح Steam؛ فعّله حيث يقول IndieGala",
+    "message": "ليس مفتاح Steam، فعّله حيث يقول IndieGala",
     "description": "In the Needs manual redeem list, under a key won on IndieGala that is for another store."
   },
   "pendingReasonKeyNotShown": {
@@ -736,7 +736,7 @@
     "description": "In the Needs manual redeem list: IndieGala's page didn't show a won key."
   },
   "pendingIndieGalaKeyNotRead": {
-    "message": "لم يُقرأ المفتاح؛ تجده في IndieGala.",
+    "message": "لم يُقرأ المفتاح، تجده في IndieGala.",
     "description": "In the list, in place of a key the extension couldn't read: it is still on IndieGala's page."
   },
   "pendingOpenOnIndieGala": {
@@ -744,7 +744,7 @@
     "description": "Small link that opens that IndieGala page. Shares the row: keep it short."
   },
   "pendingAmazonCodeNotRead": {
-    "message": "لم يُقرأ الكود؛ تجده في صفحة Amazon.",
+    "message": "لم يُقرأ الكود، تجده في صفحة Amazon.",
     "description": "In the list, in place of a code the extension couldn't read: it is still on Amazon's page."
   },
   "pendingOpenOnAmazon": {
@@ -756,7 +756,7 @@
     "description": "Heading of a card above the tabs that asks for a store rating. Keep \"Free Game Claimer\" in English."
   },
   "reviewPromptBody_one": {
-    "message": "جمعت لك $COUNT$ لعبة. تقييم سريع يساعد غيرك على إيجادها.",
+    "message": "جمعت لك $COUNT$ لعبة، تقييم سريع يساعد غيرك على إيجادها.",
     "description": "Text of the rating card. \"It\" is the extension. Form for counts your language treats as singular.",
     "placeholders": {
       "count": {
@@ -766,7 +766,7 @@
     }
   },
   "reviewPromptBody_other": {
-    "message": "جمعت لك $COUNT$ لعبة. تقييم سريع يساعد غيرك على إيجادها.",
+    "message": "جمعت لك $COUNT$ لعبة، تقييم سريع يساعد غيرك على إيجادها.",
     "description": "Text of the rating card. \"It\" is the extension. Form for all other counts.",
     "placeholders": {
       "count": {
@@ -808,12 +808,16 @@
     }
   },
   "sponsorCardBody": {
-    "message": "هذه نسخة عربية من أداة مجانية يطوّرها مطوّرها الأصلي في وقت فراغه. التبرع له يبقيها تعمل عندما تتغير المتاجر.",
+    "message": "هذه نسخة عربية من أداة مجانية يطوّرها مطوّرها الأصلي في وقت فراغه، التبرع له يبقيها تعمل عندما تتغير المتاجر.",
     "description": "Text of the donation card. \"my\" is the developer; \"it\" is the extension."
   },
   "sponsorCardButton": {
     "message": "ادعم المطوّر الأصلي (من 2$$)",
     "description": "Main button of the donation card, after a heart; opens the website's donate page. Doesn't wrap. Write $$ for a dollar sign: $$2 shows as $2."
+  },
+  "openFullUi": {
+    "message": "الواجهة الكاملة",
+    "description": "Link at the bottom of the popup that opens the full interface in a tab."
   },
   "footerContact": {
     "message": "المطوّر الأصلي",
@@ -864,7 +868,7 @@
     "description": "Title of the welcome card at the top of the popup, shown to fresh installs."
   },
   "welcomeText": {
-    "message": "يجمع الألعاب المجانية بحسابات المتاجر المسجّل دخولك فيها في هذا المتصفح. إن كنت مسجّل الدخول مسبقًا، فلا شيء عليك فعله.",
+    "message": "يجمع الألعاب المجانية بحسابات المتاجر المسجّل دخولك فيها في هذا المتصفح، إن كنت مسجّل الدخول مسبقًا، فلا شيء عليك فعله.",
     "description": "Body of the welcome card: explains that claiming uses the store accounts already signed in in this browser."
   },
   "welcomeFirstClaimAt": {
@@ -892,7 +896,7 @@
     "description": "Status line on the welcome card: the first claim's time has come and it starts any moment."
   },
   "welcomeFirstClaimRunning": {
-    "message": "أول جمع يعمل الآن…",
+    "message": "أول جمع يعمل الآن",
     "description": "Status line on the welcome card while a claiming run is going."
   },
   "welcomeAutoClaimOff": {
@@ -988,7 +992,7 @@
     }
   },
   "reviewPromptBody_zero": {
-    "message": "جمعت لك $COUNT$ لعبة. تقييم سريع يساعد غيرك على إيجادها.",
+    "message": "جمعت لك $COUNT$ لعبة، تقييم سريع يساعد غيرك على إيجادها.",
     "description": "Text of the rating card. \"It\" is the extension. Form for all other counts.",
     "placeholders": {
       "count": {
@@ -998,7 +1002,7 @@
     }
   },
   "reviewPromptBody_two": {
-    "message": "جمعت لك $COUNT$ لعبتين. تقييم سريع يساعد غيرك على إيجادها.",
+    "message": "جمعت لك $COUNT$ لعبتين، تقييم سريع يساعد غيرك على إيجادها.",
     "description": "Text of the rating card. \"It\" is the extension. Form for all other counts.",
     "placeholders": {
       "count": {
@@ -1008,7 +1012,7 @@
     }
   },
   "reviewPromptBody_few": {
-    "message": "جمعت لك $COUNT$ ألعاب. تقييم سريع يساعد غيرك على إيجادها.",
+    "message": "جمعت لك $COUNT$ ألعاب، تقييم سريع يساعد غيرك على إيجادها.",
     "description": "Text of the rating card. \"It\" is the extension. Form for all other counts.",
     "placeholders": {
       "count": {
@@ -1018,7 +1022,7 @@
     }
   },
   "reviewPromptBody_many": {
-    "message": "جمعت لك $COUNT$ لعبة. تقييم سريع يساعد غيرك على إيجادها.",
+    "message": "جمعت لك $COUNT$ لعبة، تقييم سريع يساعد غيرك على إيجادها.",
     "description": "Text of the rating card. \"It\" is the extension. Form for all other counts.",
     "placeholders": {
       "count": {
@@ -1071,6 +1075,6 @@
     "message": "أجب على سؤال العمر في Steam تلقائيًا"
   },
   "steamAutoAgeCheckHint": {
-    "message": "مطفأ: اللعبة التي يسأل Steam عن عمرك قبلها تنتظرك لتجيب بنفسك في تبويبها. مفعّل: تُدخل الإضافة تاريخ ميلاد لشخص بالغ نيابة عنك."
+    "message": "مطفأ: اللعبة التي يسأل Steam عن عمرك قبلها تنتظرك لتجيب بنفسك في تبويبها، مفعّل: تُدخل الإضافة تاريخ ميلاد لشخص بالغ نيابة عنك."
   }
 }

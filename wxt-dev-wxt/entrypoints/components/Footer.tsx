@@ -6,6 +6,7 @@ import {withSiteLanguage} from "@/entrypoints/utils/siteLanguage.ts";
 function Footer() {
     return (
         <footer className="app-footer">
+            <a href="/desktop.html" target="_blank" rel="noopener noreferrer">{t("openFullUi")}</a>
             <a href="https://github.com/Ryanathlawi/GameLoot" target="_blank" rel="noopener noreferrer">GitHub</a>
             <button type="button" className="link-button" onClick={() => void openProblemReport()}>
                 {t("reportProblemFooter")}

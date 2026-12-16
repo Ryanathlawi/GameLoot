@@ -13,8 +13,8 @@ const APP_VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), 
 const EXTENSION_DIR = process.env.FGC_EXTENSION_DIR || path.join(ROOT, "extension");
 const IS_WINDOWS = process.platform === "win32";
 const DATA_DIR = process.env.FGC_DATA_DIR || (IS_WINDOWS
-    ? path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"), "GameLootAr")
-    : path.join(os.homedir(), ".gameloot-ar"));
+    ? path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"), "GamesCollect")
+    : path.join(os.homedir(), ".gamescollect"));
 const PROFILE_DIR = path.join(DATA_DIR, "profile");
 const CONFIG_FILE = path.join(DATA_DIR, "app.json");
 const LOCK_FILE = path.join(DATA_DIR, "instance.json");
@@ -58,12 +58,13 @@ function writeConfig(patch) {
 }
 
 const OLD_STARTUP_FILE = IS_WINDOWS && process.env.APPDATA
-    ? path.join(process.env.APPDATA, "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "GameLootAr.vbs")
+    ? path.join(process.env.APPDATA, "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "GamesCollect.vbs")
     : null;
-const LAUNCHER_EXE = path.join(ROOT, "GameLoot.exe");
+const LAUNCHER_EXE = path.join(ROOT, "GamesCollect.exe");
 const RUN_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-const RUN_VALUE = "GameLoot";
+const RUN_VALUE = "GamesCollect";
 const INSTALLED = fs.existsSync(path.join(ROOT, "Uninstall.exe"));
+const PACKAGED = fs.existsSync(LAUNCHER_EXE);
 
 function run(command, args) {
     return new Promise((resolve) => {
@@ -97,14 +98,37 @@ async function createDesktopShortcut() {
     if (!IS_WINDOWS || !fs.existsSync(LAUNCHER_EXE)) return false;
     const script = [
         "$s = New-Object -ComObject WScript.Shell",
-        `$l = $s.CreateShortcut([IO.Path]::Combine([Environment]::GetFolderPath('Desktop'), 'GameLoot.lnk'))`,
+        `$l = $s.CreateShortcut([IO.Path]::Combine([Environment]::GetFolderPath('Desktop'), 'GamesCollect.lnk'))`,
         `$l.TargetPath = ${psString(LAUNCHER_EXE)}`,
         `$l.WorkingDirectory = ${psString(ROOT)}`,
-        `$l.Description = 'GameLoot'`,
+        `$l.Description = 'GamesCollect'`,
         "$l.Save()",
     ].join("; ");
     const {code} = await run("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script]);
     return code === 0;
+}
+
+function removeEverythingAfterExit() {
+    const script = [
+        `Wait-Process -Id ${process.pid} -Timeout 30 -ErrorAction SilentlyContinue`,
+        "Start-Sleep -Seconds 2",
+        INSTALLED ? `Start-Process -FilePath ${psString(path.join(ROOT, "Uninstall.exe"))} -ArgumentList '/S' -Wait` : "",
+        "Remove-Item -LiteralPath ([IO.Path]::Combine([Environment]::GetFolderPath('Desktop'), 'GamesCollect.lnk')) -Force -ErrorAction SilentlyContinue",
+        ...[DATA_DIR, ...(PACKAGED && !INSTALLED ? [ROOT] : [])].map((dir) =>
+            `for ($i = 0; $i -lt 10 -and (Test-Path -LiteralPath ${psString(dir)}); $i++) { Remove-Item -LiteralPath ${psString(dir)} -Recurse -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1 }`),
+    ].filter(Boolean).join("; ");
+    const encoded = Buffer.from(script, "utf16le").toString("base64");
+    return run("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
+        `Start-Process powershell.exe -WindowStyle Hidden -WorkingDirectory ${psString(os.tmpdir())} -ArgumentList "-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass","-EncodedCommand","${encoded}"`]);
+}
+
+function openUserBrowser() {
+    const bases = [process.env.ProgramFiles, process.env["ProgramFiles(x86)"], process.env.LOCALAPPDATA].filter(Boolean);
+    const exe = ["Google\\Chrome\\Application\\chrome.exe", "Microsoft\\Edge\\Application\\msedge.exe"]
+        .flatMap((file) => bases.map((base) => path.join(base, file))).find((file) => fs.existsSync(file));
+    if (!exe) return false;
+    spawn(exe, ["--new-window"], {detached: true, stdio: "ignore"}).unref();
+    return true;
 }
 
 function openFolder(dir) {
@@ -182,7 +206,7 @@ function chromiumPath(chromium) {
 
 async function installChromium(port) {
     const cli = path.join(ROOT, "node_modules", "playwright-core", "cli.js");
-    sendSetup({phase: "download", percent: 0, message: "جارٍ تنزيل المتصفح الخاص بالبرنامج…"});
+    sendSetup({phase: "download", percent: 0, message: "تجهيز لمرة واحدة فقط، وبعدها يفتح البرنامج على طول"});
     openInDefaultBrowser(`http://127.0.0.1:${port}/setup?t=${token}`);
     await new Promise((resolve, reject) => {
         const child = spawn(process.execPath, [cli, "install", "--no-shell", "chromium"], {env: process.env, windowsHide: true});
@@ -190,16 +214,17 @@ async function installChromium(port) {
             const text = chunk.toString();
             log("[install]", text.trim());
             const match = [...text.matchAll(/(\d{1,3})%/g)].pop();
-            if (match) sendSetup({percent: Math.min(100, Number(match[1]))});
-            const size = text.match(/of ([\d.]+ ?[MG]i?B)/);
-            if (size) sendSetup({message: `جارٍ تنزيل المتصفح الخاص بالبرنامج (${size[1]})…`});
+            if (match) sendSetup({percent: Math.max(setupState.percent, Math.min(99, Number(match[1])))});
+            const size = text.match(/of (\d{2,}(?:\.\d+)?) ?MiB/);
+            if (setupState.percent >= 99) sendSetup({message: "آخر خطوة، نرتّب الملفات ونفتح البرنامج"});
+            else if (size) sendSetup({message: `ننزّل متصفح البرنامج، حجمه ${size[1]} ميجا ولمرة واحدة فقط`});
         };
         child.stdout.on("data", onData);
         child.stderr.on("data", onData);
         child.on("error", reject);
-        child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`تعذّر التنزيل (الرمز ${code}). تأكد من الاتصال بالإنترنت ثم شغّل البرنامج مرة أخرى.`))));
+        child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`تعذّر التنزيل (الرمز ${code})، تأكد من الاتصال بالإنترنت ثم شغّل البرنامج مرة أخرى.`))));
     });
-    sendSetup({phase: "done", percent: 100, message: "تم! البرنامج يفتح الآن. يمكنك إغلاق هذه الصفحة."});
+    sendSetup({phase: "done", percent: 100, message: "تم، البرنامج يفتح الآن وتقدر تسكّر هذه الصفحة"});
 }
 
 async function minimize(page) {
@@ -290,6 +315,7 @@ async function main() {
     const context = await chromium.launchPersistentContext(PROFILE_DIR, {
         executablePath: process.env.FGC_CHROMIUM || undefined,
         headless: HEADLESS,
+        chromiumSandbox: true,
         viewport: null,
         ignoreDefaultArgs: ["--enable-automation"],
         args,
@@ -319,7 +345,8 @@ async function main() {
                 return {
                     version: APP_VERSION, dataDir: DATA_DIR, platform: process.platform,
                     startWithWindows: await startWithWindows(), startMinimized: readConfig().startMinimized,
-                    autoUpdate: readConfig().autoUpdate, installed: INSTALLED,
+                    autoUpdate: readConfig().autoUpdate, installed: INSTALLED, packaged: PACKAGED,
+                    extensionDir: EXTENSION_DIR,
                 };
             case "setStartWithWindows":
                 return setStartWithWindows(Boolean(arg));
@@ -335,8 +362,16 @@ async function main() {
                 return {...(await updater.install())};
             case "setAutoUpdate":
                 return writeConfig({autoUpdate: Boolean(arg)}).autoUpdate;
+            case "openUserBrowser":
+                return openUserBrowser();
             case "openDataFolder":
                 openFolder(DATA_DIR);
+                return true;
+            case "uninstall":
+                if (!IS_WINDOWS) return false;
+                await setStartWithWindows(false);
+                if ((await removeEverythingAfterExit()).code !== 0) return false;
+                setTimeout(quit, 50);
                 return true;
             case "quit":
                 setTimeout(quit, 50);

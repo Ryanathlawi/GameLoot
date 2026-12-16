@@ -739,6 +739,9 @@
   "sponsorCardButton": {
     "message": "Doniraj od $$2"
   },
+  "openFullUi": {
+    "message": "Celoten pogled"
+  },
   "footerContact": {
     "message": "Kontakt"
   },

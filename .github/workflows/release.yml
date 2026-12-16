@@ -16,8 +16,11 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
       GH_TOKEN: ${{ github.token }}
@@ -30,8 +33,6 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: wxt-dev-wxt/package-lock.json
-      - name: Tools (Windows launcher compiler + installer builder)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64 nsis
       - name: Version from the tag
         working-directory: desktop
         run: |
@@ -46,14 +47,15 @@ jobs:
         run: ./build.sh
       - name: Package for Windows
         working-directory: desktop
-        run: GAMELOOT_REPO="${{ github.repository }}" ./package-windows.sh
+        shell: powershell
+        run: ./package-windows.ps1 -Repo "${{ github.repository }}"
       - name: Extension zips
         working-directory: wxt-dev-wxt
         run: |
           npm run zip && npm run zip:firefox
-          cp dist/*-chrome.zip ../desktop/dist/GameLoot-extension-chrome.zip
-          cp dist/*-firefox.zip ../desktop/dist/GameLoot-extension-firefox.zip
+          cp dist/*-chrome.zip ../desktop/dist/GamesCollect-extension-chrome.zip
+          cp dist/*-firefox.zip ../desktop/dist/GamesCollect-extension-firefox.zip
       - name: Create the release if needed
-        run: gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || gh release create "$TAG" --repo "${{ github.repository }}" --title "GameLoot ${TAG#v}" --notes-file desktop/RELEASE_NOTES.md
+        run: gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || gh release create "$TAG" --repo "${{ github.repository }}" --title "GamesCollect ${TAG#v}" --notes-file desktop/RELEASE_NOTES.md
       - name: Upload to the release
         run: gh release upload "$TAG" desktop/dist/* --clobber --repo "${{ github.repository }}"

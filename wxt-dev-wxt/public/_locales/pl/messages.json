@@ -740,6 +740,9 @@
   "sponsorCardButton": {
     "message": "Wesprzyj od $$2"
   },
+  "openFullUi": {
+    "message": "Pełny widok"
+  },
   "footerContact": {
     "message": "Kontakt"
   },

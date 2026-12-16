@@ -35,3 +35,18 @@ jobs:
       - name: Desktop app syntax
         working-directory: desktop
         run: node --check app/main.mjs && node --check app/updater.mjs
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: ./build.sh
+        shell: bash
+      - run: ./package-windows.ps1
+        shell: powershell

@@ -37,7 +37,7 @@ function PopupHeader({isReady, showSponsor, art}: PopupHeaderProps) {
                 <h1>{t("extActionTitle")}</h1>
                 <p>
                     {isReady && claimedCountLabel(counter)}
-                    {isClaiming && <span className="app-claiming"> · {runStatusLabel(listOnly, progress)}</span>}
+                    {isClaiming && <span className="app-claiming"> ، {runStatusLabel(listOnly, progress)}</span>}
                 </p>
             </div>
             {showSponsor && (

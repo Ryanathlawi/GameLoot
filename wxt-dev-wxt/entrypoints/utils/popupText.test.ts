@@ -45,17 +45,17 @@ describe('platformLabel', () => {
 
 describe('gameMetaLine', () => {
   it('follows the platform with when a current giveaway ends', () => {
-    expect(gameMetaLine(game({ endDate: localNoon(2026, 11, 13) }), NOW, 'en-US')).toBe('Epic Games · Free until Nov 13');
+    expect(gameMetaLine(game({ endDate: localNoon(2026, 11, 13) }), NOW, 'en-US')).toBe('Epic Games، Free until Nov 13');
   });
 
   it('follows the platform with the date range of an upcoming giveaway', () => {
     const upcoming = game({ future: true, startDate: localNoon(2026, 11, 13), endDate: localNoon(2026, 11, 20) });
-    expect(gameMetaLine(upcoming, NOW, 'en-US')).toBe('Epic Games · Nov 13 – Nov 20');
+    expect(gameMetaLine(upcoming, NOW, 'en-US')).toBe('Epic Games، Nov 13 – Nov 20');
   });
 
   it('names the store a Prime Gaming offer goes to before the date', () => {
     const prime = game({ platform: Platforms.PrimeGaming, store: 'GOG', endDate: localNoon(2026, 11, 13) });
-    expect(gameMetaLine(prime, NOW, 'en-US')).toBe('Prime Gaming → GOG · Free until Nov 13');
+    expect(gameMetaLine(prime, NOW, 'en-US')).toBe('Prime Gaming → GOG، Free until Nov 13');
   });
 
   it('is the platform alone when the store gave no dates', () => {
@@ -283,19 +283,19 @@ describe('lastCheckLabel', () => {
   const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).toISOString();
 
   it('says "just now" for a check within the last minute, with the new games', () => {
-    expect(lastCheckLabel(new Date(2026, 11, 12, 14, 29, 30).toISOString(), 2, now, 'en-GB')).toBe('Checked just now · 2 new games');
+    expect(lastCheckLabel(new Date(2026, 11, 12, 14, 29, 30).toISOString(), 2, now, 'en-GB')).toBe('Checked just now، 2 new games');
   });
 
   it('counts a check stamped a moment after the clock the popup last read as just now', () => {
-    expect(lastCheckLabel(new Date(2026, 11, 12, 14, 30, 5).toISOString(), 1, now, 'en-GB')).toBe('Checked just now · 1 new game');
+    expect(lastCheckLabel(new Date(2026, 11, 12, 14, 30, 5).toISOString(), 1, now, 'en-GB')).toBe('Checked just now، 1 new game');
   });
 
   it('names the time for a check earlier today', () => {
-    expect(lastCheckLabel(at(12, 9, 5), 0, now, 'en-GB')).toBe('Checked at 09:05 · no new games');
+    expect(lastCheckLabel(at(12, 9, 5), 0, now, 'en-GB')).toBe('Checked at 09:05، no new games');
   });
 
   it('names the day for an older check', () => {
-    expect(lastCheckLabel(at(11, 9, 5), 0, now, 'en-GB')).toBe('Checked on 11 Dec, 09:05 · no new games');
+    expect(lastCheckLabel(at(11, 9, 5), 0, now, 'en-GB')).toBe('Checked on 11 Dec, 09:05، no new games');
   });
 
   it('is null before any check, and for a corrupt value', () => {

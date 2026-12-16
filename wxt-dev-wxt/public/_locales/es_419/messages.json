@@ -668,6 +668,9 @@
   "sponsorCardButton": {
     "message": "Donar desde 2 USD"
   },
+  "openFullUi": {
+    "message": "Vista completa"
+  },
   "footerContact": {
     "message": "Contacto"
   },

@@ -668,6 +668,9 @@
   "sponsorCardButton": {
     "message": "Quyên góp từ 2 USD"
   },
+  "openFullUi": {
+    "message": "Chế độ xem đầy đủ"
+  },
   "footerContact": {
     "message": "Liên hệ"
   },

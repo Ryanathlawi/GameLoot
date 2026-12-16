@@ -668,6 +668,9 @@
   "sponsorCardButton": {
     "message": "$$2 起捐款"
   },
+  "openFullUi": {
+    "message": "完整介面"
+  },
   "footerContact": {
     "message": "聯絡"
   },

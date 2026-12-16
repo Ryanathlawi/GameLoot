@@ -83,7 +83,7 @@ export function gameDateLabel(game: FreeGame, now: Date = new Date(), locale: st
 // "Steam" when the store gave no date.
 export function gameMetaLine(game: FreeGame, now: Date = new Date(), locale: string = formatLocale()): string {
     const dateLabel = gameDateLabel(game, now, locale);
-    return dateLabel ? `${platformLabel(game)} · ${dateLabel}` : platformLabel(game);
+    return dateLabel ? `${platformLabel(game)}، ${dateLabel}` : platformLabel(game);
 }
 
 const HEALTH_LABEL_KEYS: Record<HealthProblem, MessageKey> = {
@@ -173,5 +173,5 @@ export function lastCheckLabel(lastCheckAt: unknown, newCount: number, now: Date
             ? t("lastCheckToday", at.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }))
             : t("lastCheckEarlier", at.toLocaleString(locale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }));
     const found = newCount > 0 ? tPlural("newGamesCount", newCount) : t("newGamesNone");
-    return `${checked} · ${found}`;
+    return `${checked}، ${found}`;
 }

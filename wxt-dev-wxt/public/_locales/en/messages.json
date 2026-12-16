@@ -815,6 +815,10 @@
     "message": "Donate from $$2",
     "description": "Main button of the donation card, after a heart; opens the website's donate page. Doesn't wrap. Write $$ for a dollar sign: $$2 shows as $2."
   },
+  "openFullUi": {
+    "message": "Full view",
+    "description": "Link at the bottom of the popup that opens the full interface in a tab."
+  },
   "footerContact": {
     "message": "Contact",
     "description": "Link at the bottom of the popup, after GitHub and Report a problem."

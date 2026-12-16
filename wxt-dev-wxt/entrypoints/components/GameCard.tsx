@@ -82,8 +82,8 @@ function GameCard({game, isNew = false, canOpen = false, canClaim = false, isRun
                     </p>
                     <p className="game-meta">
                         {gameMetaLine(game)}
-                        {game.claimed && <> · <span className="game-claimed">{claimedLabel(game)}</span></>}
-                        {game.unavailable && !game.claimed && <> · {t("gameUnavailableRegion")}</>}
+                        {game.claimed && <>، <span className="game-claimed">{claimedLabel(game)}</span></>}
+                        {game.unavailable && !game.claimed && <> ، {t("gameUnavailableRegion")}</>}
                     </p>
                     {game.description && <p className="game-description">{game.description}</p>}
                 </div>

@@ -1,7 +1,10 @@
 import "./fonts.css";
+import "./switch.css";
 import "./desktop.css";
 import {browser} from "wxt/browser";
-import {clear, h, svg, type Child} from "./dom.ts";
+import {clear, h, morphChildren, svg, type Child} from "./dom.ts";
+import {heroArt} from "./heroArt.ts";
+import {describeLog} from "./logText.ts";
 import {COIN, ICONS, type IconName} from "./icons.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import type {FreeGame} from "@/entrypoints/types/freeGame.ts";
@@ -29,6 +32,7 @@ import {openProblemReport} from "@/entrypoints/utils/problemReport.ts";
 type Store = Record<string, unknown>;
 type Page = "home" | "library" | "codes" | "log" | "settings" | "about";
 type LibView = "open" | "owned" | "upcoming" | "all";
+type SettingsTab = "stores" | "schedule" | "look" | "alerts" | "windows" | "updates" | "help";
 type SortBy = "ends" | "name" | "store";
 type Theme = "night" | "gold" | "blue" | "emerald";
 
@@ -48,6 +52,8 @@ interface NativeInfo {
     platform: string;
     autoUpdate?: boolean;
     installed?: boolean;
+    packaged?: boolean;
+    extensionDir?: string;
 }
 
 interface UpdateState {
@@ -68,10 +74,10 @@ const DEFAULT_PREFS: DesktopPrefs = {sound: true, notify: true, reduceMotion: fa
 const FALLBACK_ART = "/icon/128.png";
 
 const THEMES: {id: Theme; name: string; hint: string; swatch: string; glass: string}[] = [
-    {id: "night", name: "ليلي", hint: "زجاج داكن وأبيض", swatch: "#ffffff", glass: "#10121a"},
-    {id: "gold", name: "ذهبي", hint: "زجاج دافئ وذهبي", swatch: "#e8c27a", glass: "#16110a"},
-    {id: "blue", name: "أزرق", hint: "زجاج كحلي وأزرق", swatch: "#6aa5ff", glass: "#0a101e"},
-    {id: "emerald", name: "زمردي", hint: "زجاج أخضر وزمردي", swatch: "#5fd3b0", glass: "#081412"},
+    {id: "night", name: "ليلي", hint: "داكن وأبيض", swatch: "#ffffff", glass: "#10121a"},
+    {id: "gold", name: "ذهبي", hint: "دافئ وذهبي", swatch: "#e8c27a", glass: "#16110a"},
+    {id: "blue", name: "أزرق", hint: "كحلي وأزرق", swatch: "#6aa5ff", glass: "#0a101e"},
+    {id: "emerald", name: "زمردي", hint: "أخضر وزمردي", swatch: "#5fd3b0", glass: "#081412"},
 ];
 
 let S: Store = {};
@@ -90,6 +96,7 @@ let renderQueued = false;
 let selectedKey: string | null = null;
 let onboardStep: number | null = null;
 let bellOpen = false;
+let settingsTab: SettingsTab = "stores";
 let update: UpdateState | null = null;
 let updateDialogOpen = false;
 
@@ -104,10 +111,10 @@ const STORES: {platform: Platforms; flag: string; byDefault: boolean; short: str
 const NAV: {page: Page; label: string; icon: IconName}[] = [
     {page: "home", label: "الرئيسية", icon: "home"},
     {page: "library", label: "المكتبة", icon: "library"},
-    {page: "codes", label: "الأكواد", icon: "key"},
-    {page: "log", label: "السجل", icon: "list"},
+    {page: "codes", label: "أكواد التفعيل", icon: "key"},
+    {page: "log", label: "سجل النشاط", icon: "list"},
     {page: "settings", label: "الإعدادات", icon: "gear"},
-    {page: "about", label: "حول", icon: "info"},
+    {page: "about", label: "الأمان والمطوّر", icon: "shield"},
 ];
 
 function bool(key: string, fallback: boolean): boolean {
@@ -338,7 +345,7 @@ function statusText(): string {
     if (isClaiming()) return runStatusLabel(listOnly(), readClaimProgress(S[CLAIM_PROGRESS_KEY]));
     if (!bool("active", true)) return "الجمع التلقائي متوقف";
     if (S.claimFrequency === ClaimFrequency.BROWSER_START) return "يفحص عند تشغيل البرنامج";
-    return nextRunAt ? `الجمع التلقائي يعمل · الفحص القادم ${clock(nextRunAt)}` : "الجمع التلقائي يعمل";
+    return nextRunAt ? `الفحص القادم ${clock(nextRunAt)}` : "الجمع التلقائي يعمل";
 }
 
 function icon(name: IconName, className = "icon"): SVGElement {
@@ -370,13 +377,13 @@ function storeMark(platform: string): HTMLElement {
 }
 
 function art(game: FreeGame | null, className: string): HTMLElement {
-    const box = h("div", {class: `art ${className}`});
+    const box = h("div", {class: `art ${className}`, key: `${className} ${game?.img ?? ""}`, "data-keep": true});
     if (!game?.img) {
         box.classList.add("art-empty");
         return box;
     }
     const img = h("img", {
-        src: game.img, alt: "", decoding: "async", loading: "lazy",
+        loading: "lazy", decoding: "async", alt: "", src: game.img,
         onload: () => box.classList.add("ready"),
         onerror: () => {
             img.remove();
@@ -387,8 +394,8 @@ function art(game: FreeGame | null, className: string): HTMLElement {
     return box;
 }
 
-function primaryAction(game: FreeGame, compact = false): HTMLElement[] {
-    const page = h("a", {class: "btn btn-glass", href: game.link, target: "_blank", rel: "noopener noreferrer"}, icon("external", "icon sm"), compact ? "صفحة اللعبة" : "صفحة اللعبة");
+function primaryAction(game: FreeGame): HTMLElement[] {
+    const page = h("a", {class: "btn btn-glass", href: game.link, target: "_blank", rel: "noopener noreferrer"}, icon("external", "icon sm"), "صفحة اللعبة");
     if (game.claimed) {
         return [button([icon("check", "icon sm"), t(game.platform === Platforms.PrimeGaming ? "gameClaimedPrime" : "gameInLibrary")], () => {}, "btn-primary", {disabled: true}), page];
     }
@@ -412,7 +419,7 @@ function gameState(game: FreeGame): {text: string; cls: string} {
 }
 
 function storeStatus(platform: Platforms): HTMLElement {
-    if (!storeOn(platform)) return h("button", {type: "button", class: "s-st off", onclick: () => void setKey(storeInfo(platform)!.flag, true)}, "متوقف · شغّله");
+    if (!storeOn(platform)) return h("button", {type: "button", class: "s-st off", onclick: () => void setKey(storeInfo(platform)!.flag, true)}, "شغّله");
     const problem = storeProblem(platform);
     if (problem) return h("button", {type: "button", class: "s-st bad", onclick: () => openHealthDialog(platform, problem)}, healthLabel(problem.problem));
     const state = loginState(platform);
@@ -453,17 +460,29 @@ function setBackdrop(src: string | null, mode: "full" | "soft"): void {
     next.src = src;
 }
 
+function vault(): HTMLElement {
+    const count = counter();
+    const label = count === 0 ? "خزنتك تنتظر أول لعبة" : count === 2 ? "لعبتان في خزنتك" : count >= 3 && count <= 10 ? "ألعاب في خزنتك" : "لعبة في خزنتك";
+    return h("div", {class: "vault", title: "مجموع الألعاب التي جمعها البرنامج لك"},
+        h("div", {class: "vault-coin"}, coin("coin-svg"), h("div", {class: "burst", id: "burst", key: "burst", "data-keep": true})),
+        count > 0 ? h("div", {class: "digits", id: "total-count", dir: "ltr", "aria-label": String(count)}, [...String(count)].map((d) => h("b", null, d))) : null,
+        h("p", null, label),
+    );
+}
+
 function rail(): HTMLElement {
     const codes = pending().length;
-    return h("nav", {class: `rail glass${isClaiming() ? " is-working" : ""}`, "aria-label": "الأقسام"},
-        h("button", {type: "button", class: "rail-coin", title: "GameLoot", onclick: () => go("home")}, coin("coin-svg")),
+    const groups: Partial<Record<Page, string>> = {home: "ألعابك", codes: "المتابعة", settings: "البرنامج"};
+    return h("nav", {class: `rail${isClaiming() ? " is-working" : ""}`, "aria-label": "الأقسام"},
+        h("button", {type: "button", class: "brand", onclick: () => go("home")}, coin("coin-svg"), h("b", {dir: "ltr"}, "GamesCollect")),
         ...NAV.map((n, i) => [
-            n.page === "settings" ? h("div", {class: "rail-grow"}) : null,
+            groups[n.page] ? h("p", {class: "nav-group"}, groups[n.page]) : null,
             h("button", {
                 type: "button", class: `nav${page === n.page ? " on" : ""}`, "aria-current": page === n.page ? "page" : undefined,
-                title: `${n.label} (Ctrl+${i + 1})`, onclick: () => go(n.page),
-            }, icon(n.icon), h("span", null, n.label), n.page === "codes" && codes ? h("i", {class: "nav-dot"}) : null),
+                title: `Ctrl+${i + 1}`, onclick: () => go(n.page),
+            }, icon(n.icon), h("span", null, n.label), n.page === "codes" && codes ? h("i", {class: "nav-count"}, String(codes)) : null),
         ]),
+        vault(),
     );
 }
 
@@ -473,7 +492,7 @@ function topbar(title: Child, subtitle: Child): HTMLElement {
         h("div", {class: "hello"}, h("h1", null, title), subtitle ? h("p", null, subtitle) : null),
         h("div", {class: "grow"}),
         update && ["available", "downloading", "installing"].includes(update.phase)
-            ? h("button", {type: "button", class: "update-pill", onclick: openUpdateDialog}, h("i", null), update.phase === "available" ? `تحديث جديد ${update.latest ?? ""}` : `يتحدّث… ${update.percent}%`)
+            ? h("button", {type: "button", class: "update-pill", onclick: openUpdateDialog}, h("i", null), update.phase === "available" ? `تحديث جديد ${update.latest ?? ""}` : `يتحدّث ${update.percent}%`)
             : null,
         h("button", {type: "button", class: "search glass", onclick: openPalette, "aria-label": "ابحث أو نفّذ أمرًا"},
             icon("search", "icon sm"), h("span", null, "ابحث عن لعبة أو أمر"), h("kbd", null, "Ctrl K")),
@@ -484,10 +503,6 @@ function topbar(title: Child, subtitle: Child): HTMLElement {
                 render();
             }}, icon("bell", "icon"), count ? h("i", {class: "bell-dot"}) : null),
             bellOpen ? bellPanel() : null,
-        ),
-        h("div", {class: "total glass", title: "مجموع الألعاب التي جمعها البرنامج لك"},
-            h("div", null, h("b", {id: "total-count"}, String(counter())), " ", h("span", null, "لعبة جمعتها")),
-            h("div", {class: "total-coin"}, coin("coin-svg"), h("div", {class: "burst", id: "burst"})),
         ),
     );
 }
@@ -530,7 +545,7 @@ function homePage(): HTMLElement {
         const label = sel.future ? "قادمة" : sel.claimed ? "في مكتبتك" : isNew(sel) ? "جديدة" : "مجانية الآن";
         const date = sel.future ? (dateOf(sel.startDate) ? `مجانية من ${dateOf(sel.startDate)}` : "") : dateOf(sel.endDate) ? `مجانية حتى ${dateOf(sel.endDate)}` : "";
         hero = h("div", {class: "hero-copy", key: gameKey(sel)},
-            h("span", {class: "tag glass"}, h("i", null), `${label} · ${platformLabel(sel)}`),
+            h("span", {class: "tag glass"}, h("i", null), `${label} على ${platformLabel(sel)}`),
             h("h2", {dir: "auto"}, sel.title),
             h("div", {class: "line"},
                 date ? h("span", null, date) : null,
@@ -541,7 +556,7 @@ function homePage(): HTMLElement {
         );
     } else {
         hero = h("div", {class: "hero-copy"},
-            h("span", {class: "tag glass"}, h("i", null), "GameLoot"),
+            h("span", {class: "tag glass"}, h("i", null), "GamesCollect"),
             h("h2", null, "لا ألعاب بعد"),
             h("div", {class: "line"}, h("span", null, "افحص المتاجر الآن، أو انتظر الفحص التلقائي.")),
             h("div", {class: "actions"}, button([icon("refresh", "icon sm"), t("checkNowButton")], claimNow, "btn-primary", {disabled: isClaiming()})),
@@ -582,7 +597,6 @@ function libraryPage(): HTMLElement {
         .sort((a, b) => sortBy === "name" ? a.title.localeCompare(b.title)
             : sortBy === "store" ? a.platform.localeCompare(b.platform)
                 : (parseGameDate(a.endDate ?? a.startDate)?.getTime() ?? Infinity) - (parseGameDate(b.endDate ?? b.startDate)?.getTime() ?? Infinity));
-    const sel = shown.find((g) => gameKey(g) === selectedKey) ?? shown[0] ?? null;
 
     const searchBox = h("label", {class: "search glass lib-search"}, icon("search", "icon sm"),
         h("input", {
@@ -590,11 +604,7 @@ function libraryPage(): HTMLElement {
             oninput: (e: Event) => {
                 const input = e.target as HTMLInputElement;
                 libSearch = input.value;
-                const caret = input.selectionStart;
                 render();
-                const box = document.querySelector<HTMLInputElement>(".lib-search input");
-                box?.focus();
-                if (caret !== null) box?.setSelectionRange(caret, caret);
             },
         }));
 
@@ -619,47 +629,47 @@ function libraryPage(): HTMLElement {
     );
 
     const grid = shown.length
-        ? h("div", {class: "covers"}, shown.map((g) => {
-            const state = gameState(g);
-            const on = sel && gameKey(g) === gameKey(sel);
-            const ends = endsIn(g);
-            return h("button", {type: "button", class: `cover${on ? " sel" : ""}${g.claimed ? " owned" : ""}${g.future ? " future" : ""}`, onclick: () => select_(g)},
-                h("div", {class: "cover-frame"}, art(g, "cover-art"),
-                    isNew(g) ? h("span", {class: "chip chip-new"}, "جديدة") : g.claimed ? h("span", {class: "chip chip-ok"}, icon("check", "icon xs"), "في مكتبتك") : g.future ? h("span", {class: "chip"}, "قريبًا") : null),
-                h("h4", {dir: "auto"}, g.title),
-                h("p", null, g.platform, " · ", ends ? h("span", {class: ends.urgent ? "urgent" : ""}, ends.text.replace("تنتهي ", "")) : h("span", {class: state.cls}, state.text)),
-            );
-        }))
+        ? h("div", {class: "covers"}, shown.map(flipCard))
         : emptyState("library", q ? "لا نتائج" : "لا ألعاب هنا", q ? `لا لعبة تطابق "${libSearch}".` : "جرّب تبويبًا آخر، أو افحص المتاجر الآن.", q ? undefined : button([icon("refresh", "icon sm"), t("checkNowButton")], claimNow, "btn-primary"));
 
-    const detail = sel ? gameDetail(sel) : null;
-
     return h("main", {class: "main page-library"},
-        topbar("المكتبة", `${all.length} لعبة · ${counts.owned} في مكتبتك`),
+        topbar("المكتبة", "مرّر الماوس على أي لعبة تنقلب بطاقتها وتشوف معلوماتها"),
+        h("div", {class: "lib-tools"}, searchBox),
         tabs,
-        h("div", {class: "lib-body"}, h("div", {class: "lib-grid"}, h("div", {class: "lib-tools"}, searchBox), grid), detail),
+        grid,
     );
 }
 
-function gameDetail(game: FreeGame): HTMLElement {
+function flipCard(game: FreeGame): HTMLElement {
     const ends = endsIn(game);
     const state = gameState(game);
-    const problem = storeInfo(game.platform) ? storeProblem(game.platform as Platforms) : null;
-    return h("aside", {class: "detail glass"},
-        art(game, "detail-art"),
-        h("div", {class: "detail-body"},
-            h("p", {class: "detail-store"}, platformLabel(game)),
-            h("h2", {dir: "auto"}, game.title),
-            h("div", {class: "facts"},
-                h("div", null, h("small", null, game.future ? "مجانية من" : "مجانية حتى"), h("b", null, dateOf(game.future ? game.startDate : game.endDate) ?? "—")),
-                h("div", null, h("small", null, "تنتهي"), h("b", {class: ends?.urgent ? "urgent" : ""}, ends ? ends.text.replace("تنتهي ", "") : "—")),
-                h("div", null, h("small", null, "الحالة"), h("b", {class: state.cls}, state.text)),
-                h("div", null, h("small", null, "تبقى لك"), h("b", null, game.future ? "—" : "للأبد")),
+    const facts: [string, string, string][] = [
+        [game.future ? "تبدأ" : "مجانية حتى", dateOf(game.future ? game.startDate : game.endDate) ?? "غير محدد", ""],
+        ...(ends ? [["الوقت", ends.text, ends.urgent ? "urgent" : ""] as [string, string, string]] : []),
+        ["الحالة", state.text, state.cls],
+        ["السعر", game.future ? "مجانًا في موعدها" : "مجانًا وتبقى لك", ""],
+    ];
+    return h("article", {class: `cover${game.claimed ? " owned" : ""}${game.future ? " future" : ""}`, key: gameKey(game)},
+        h("div", {class: "flip"},
+            h("div", {class: "face front"}, art(game, "cover-art"),
+                isNew(game) ? h("span", {class: "chip chip-new"}, "جديدة") : game.claimed ? h("span", {class: "chip chip-ok"}, icon("check", "icon xs"), "في مكتبتك") : game.future ? h("span", {class: "chip"}, "قريبًا") : null,
+                h("div", {class: "cover-cap"}, h("h4", {dir: "auto"}, game.title), h("p", null, h("span", null, game.platform), ends ? h("span", {class: ends.urgent ? "urgent" : ""}, ends.text) : null)),
             ),
-            h("div", {class: "detail-actions"}, ...primaryAction(game, true)),
-            problem ? h("button", {type: "button", class: "note", onclick: () => openHealthDialog(game.platform as Platforms, problem)}, icon("warning", "icon sm"), h("span", null, healthHelp(problem.problem, game.platform, listOnly()))) : null,
-            game.description ? h("p", {class: "detail-desc", dir: "auto"}, game.description) : null,
+            h("div", {class: "face back"},
+                h("p", {class: "back-store"}, platformLabel(game)),
+                h("h4", {dir: "auto"}, game.title),
+                h("dl", null, facts.map(([label, value, cls]) => [h("dt", null, label), h("dd", {class: cls}, value)])),
+                game.description && game.description !== game.title ? h("p", {class: "back-desc", dir: "auto"}, game.description) : null,
+                h("div", {class: "back-actions"}, ...primaryAction(game)),
+            ),
         ),
+    );
+}
+
+function explainer(iconName: IconName, title: string, body: string, points: Child[]): HTMLElement {
+    return h("section", {class: "explain"},
+        h("div", {class: "explain-icon"}, icon(iconName, "icon lg")),
+        h("div", {class: "explain-copy"}, h("h2", null, title), h("p", null, body), h("ul", null, points.map((point) => h("li", null, point)))),
     );
 }
 
@@ -669,10 +679,10 @@ function codesPage(): HTMLElement {
         ? h("div", {class: "codes"}, entries.map((entry) => {
             const key = pendingRedemptionKey(entry);
             const reason = pendingReasonText(entry);
-            return h("article", {class: "code glass"},
+            return h("article", {class: "code glass", key},
                 storeMark(entry.platform),
                 h("div", {class: "code-info"},
-                    h("p", {class: "code-title"}, entry.title, h("span", null, ` · ${entry.platform}`)),
+                    h("p", {class: "code-title"}, entry.title, h("span", null, entry.platform)),
                     entry.code ? h("code", {dir: "ltr"}, entry.code) : h("p", {class: "muted"}, t(entry.platform === "Steam" ? "pendingIndieGalaKeyNotRead" : "pendingAmazonCodeNotRead")),
                     reason ? h("p", {class: "muted small"}, reason) : null,
                     h("p", {class: "faint small"}, `أُضيف ${relative(new Date(entry.addedAt).getTime())}`),
@@ -689,13 +699,19 @@ function codesPage(): HTMLElement {
                 ),
             );
         }))
-        : emptyState("key", "لا أكواد تنتظرك", "أي كود أو مفتاح لا يُفعَّل تلقائيًا (مفتاح Steam من IndieGala، أو كود من Prime Gaming) يظهر هنا لتفعّله بنفسك.");
-    return h("main", {class: "main page-plain"}, topbar("الأكواد", entries.length ? "تحتاج تفعيلًا يدويًا" : null), body);
+        : emptyState("check", "ما عليك شيء الآن", "أول ما يوصلك كود يحتاج تفعيلك يظهر هنا مع زر التفعيل.");
+    return h("main", {class: "main page-plain"}, topbar("أكواد التفعيل", entries.length ? plural(entries.length, "كود واحد ينتظرك", "كودان ينتظرانك", "أكواد تنتظرك", "كودًا ينتظرك") : null),
+        explainer("key", "وش هي أكواد التفعيل؟", "بعض المتاجر ما تضيف اللعبة لحسابك مباشرة، تعطيك كود مثل بطاقة الشحن، البرنامج يحاول يفعّله عنك وإذا ما قدر يحفظه لك هنا.", [
+            [h("b", null, "1"), "اضغط نسخ عشان تنسخ الكود"],
+            [h("b", null, "2"), "اضغط فعّل وتفتح لك صفحة المتجر الرسمية"],
+            [h("b", null, "3"), "الصق الكود وتنضاف اللعبة لحسابك"],
+        ]),
+        body);
 }
 
 function logPage(): HTMLElement {
     const q = logQuery.trim().toLowerCase();
-    const entries = activity().filter((e) => !q || e.text.toLowerCase().includes(q));
+    const entries = activity().filter((e) => !q || `${e.text} ${describeLog(e.text).text}`.toLowerCase().includes(q));
     const groups = new Map<string, ActivityEntry[]>();
     for (const entry of entries) groups.set(dayOf(entry.at), [...(groups.get(dayOf(entry.at)) ?? []), entry]);
     const searchBox = h("label", {class: "search glass log-search"}, icon("search", "icon sm"), h("input", {
@@ -703,32 +719,35 @@ function logPage(): HTMLElement {
         oninput: (e: Event) => {
             const input = e.target as HTMLInputElement;
             logQuery = input.value;
-            const caret = input.selectionStart;
             render();
-            const box = document.querySelector<HTMLInputElement>(".log-search input");
-            box?.focus();
-            if (caret !== null) box?.setSelectionRange(caret, caret);
         },
     }));
     return h("main", {class: "main page-plain"},
-        topbar("السجل", "كل فحص وكل لعبة تُجمع. يحفظ آخر 30 حدثًا."),
+        topbar("سجل النشاط", null),
+        explainer("list", "وش هو سجل النشاط؟", "دفتر يكتب فيه البرنامج كل شيء سواه عنك، متى فحص المتاجر ووش جمع، وما يطلب منك شيء، بس عشان تتطمن.", [
+            [h("i", {class: "dot ok"}), "أخضر يعني تم بنجاح"],
+            [h("i", {class: "dot warn"}), "أصفر يعني يحتاج خطوة منك"],
+            [h("i", {class: "dot bad"}), "أحمر يعني فيه مشكلة"],
+        ]),
         h("div", {class: "toolbar"},
             searchBox,
             button([icon("download", "icon sm"), "تصدير"], exportLog),
-            button([icon("copy", "icon sm"), "انسخ تقرير التشخيص"], () => void openProblemReport().then(() => toast("نُسخ التقرير", "في الحافظة، بلا حسابات ولا أكواد.", "copy"))),
+            button([icon("copy", "icon sm"), "انسخ تقرير للمساعدة"], () => void openProblemReport().then(() => toast("نُسخ التقرير", "في الحافظة، بلا حسابات ولا أكواد.", "copy"))),
         ),
-        entries.length ? [...groups].map(([day, items]) => h("section", {class: "log-day"},
+        entries.length ? [...groups].map(([day, items]) => h("section", {class: "log-day", key: day},
             h("h3", null, day),
-            h("ol", {class: "log glass"}, items.map((entry) => h("li", null, h("time", null, timeOf(entry.at)), h("span", {dir: "ltr"}, entry.text)))),
-        )) : emptyState("list", q ? "لا نتائج" : "السجل فارغ", q ? "جرّب كلمة أخرى." : "سيظهر هنا كل فحص وكل لعبة تُجمع."),
-        h("p", {class: "faint small"}, "يكتب محرك الجمع السجل بالإنجليزية كما هو، ليسهل تتبّع أي مشكلة."),
+            h("ol", {class: "log glass"}, items.map((entry) => {
+                const line = describeLog(entry.text);
+                return h("li", {key: entry.at + entry.text}, h("i", {class: `dot ${line.kind}`}), h("span", {title: entry.text}, line.text), h("time", null, timeOf(entry.at)));
+            })),
+        )) : emptyState("list", q ? "لا نتائج" : "السجل فارغ", q ? "جرّب كلمة أخرى." : "أول ما يفحص البرنامج المتاجر يكتب لك هنا وش صار."),
     );
 }
 
 function exportLog(): void {
     const text = activity().map((e) => `${e.at}  ${e.text}`).join("\n");
     const url = URL.createObjectURL(new Blob([text], {type: "text/plain;charset=utf-8"}));
-    const a = h("a", {href: url, download: `gameloot-log-${new Date().toISOString().slice(0, 10)}.txt`});
+    const a = h("a", {href: url, download: `gamescollect-log-${new Date().toISOString().slice(0, 10)}.txt`});
     document.body.append(a);
     a.click();
     a.remove();
@@ -742,18 +761,14 @@ function row(label: string, hint: string | null, control: Child): HTMLElement {
     );
 }
 
-function panel(title: string, hint: string | null, ...children: Child[]): HTMLElement {
-    return h("section", {class: "set-panel glass"}, h("header", null, h("h2", null, title), hint ? h("p", null, hint) : null), ...children);
-}
-
 function frequencyControls(): HTMLElement[] {
     const frequency = (S.claimFrequency as ClaimFrequency) ?? ClaimFrequency.DAILY;
     const hour = typeof S.claimHour === "number" ? String(S.claimHour) : "any";
     const hours: [string, string][] = [["any", t("scheduleAnyTime")], ...Array.from({length: 24}, (_, h24): [string, string] =>
         [String(h24), new Date(2000, 0, 1, h24).toLocaleTimeString(LOCALE, {hour: "numeric", minute: "2-digit"})])];
     return [
-        row(t("scheduleCheckLabel"), "كم مرة يفحص المتاجر.", select(frequency, Object.values(ClaimFrequency).map((f) => [f, t(ClaimFrequencyLabelKeys[f])]), (v) => void setKey("claimFrequency", v), t("scheduleCheckLabel"))),
-        ...(frequency === ClaimFrequency.DAILY ? [row(t("scheduleAtLabel"), t("scheduleHourTooltip"), select(hour, hours, (v) => void setKey("claimHour", v === "any" ? null : Number(v)), t("scheduleAtLabel")))] : []),
+        row(t("scheduleCheckLabel"), "كم مرة يفحص المتاجر", select(frequency, Object.values(ClaimFrequency).map((f) => [f, f === ClaimFrequency.BROWSER_START ? "عند تشغيل البرنامج" : t(ClaimFrequencyLabelKeys[f])]), (v) => void setKey("claimFrequency", v), t("scheduleCheckLabel"))),
+        ...(frequency === ClaimFrequency.DAILY ? [row(t("scheduleAtLabel"), "إذا كان البرنامج مغلقًا وقتها يفحص أول ما تفتحه في نفس اليوم", select(hour, hours, (v) => void setKey("claimHour", v === "any" ? null : Number(v)), t("scheduleAtLabel")))] : []),
     ];
 }
 
@@ -780,73 +795,158 @@ function settingsPage(): HTMLElement {
         type: "email", class: "field", dir: "ltr", placeholder: t("legacyEmailPlaceholder"), value: String(S[LEGACY_EMAIL_STORAGE_KEY] ?? ""),
         onchange: (e: Event) => void setKey(LEGACY_EMAIL_STORAGE_KEY, (e.target as HTMLInputElement).value.trim()),
     });
-    const storeHead = (platform: Platforms) => h("div", {class: "set-store"}, storeMark(platform), h("div", null, h("b", null, platform), h("small", null, storeInfo(platform)!.about)),
-        h("div", {class: "grow"}), storeStatus(platform), toggle(storeOn(platform), (v) => void setKey(storeInfo(platform)!.flag, v), platform));
+    const storeCard = (platform: Platforms, ...options: Child[]) => {
+        const on = storeOn(platform);
+        return h("section", {class: `store-card${on ? "" : " off"}`, key: platform},
+            h("div", {class: "set-store"}, storeMark(platform), h("div", null, h("b", null, platform), h("small", null, storeInfo(platform)!.about)),
+                h("div", {class: "grow"}), on ? storeStatus(platform) : null, toggle(on, (v) => void setKey(storeInfo(platform)!.flag, v), platform)),
+            on && options.length ? h("div", {class: "set-sub"}, options) : null,
+        );
+    };
+    const tabs: {id: SettingsTab; label: string; hint: string; icon: IconName; needsApp?: boolean; view: () => Child}[] = [
+        {id: "stores", label: "المتاجر", hint: "شغّل متاجرك وسجّل دخولك", icon: "store", view: () => [
+            chromeOffer(),
+            storeCard(Platforms.Epic,
+                row(t("epicSales"), "ألعاب صارت مجانية لفترة غير اللعبة الأسبوعية", toggle(bool("epicSalesCheck", true), (v) => void setKey("epicSalesCheck", v), t("epicSales"))),
+                row(t("epicAndroid"), "تنضاف لحسابك وتحمّلها من تطبيق Epic على جوالك", toggle(bool("epicAndroidCheck", false), (v) => void setKey("epicAndroidCheck", v), t("epicAndroid"))),
+                row(t("epicIos"), null, toggle(bool("epicIosCheck", false), (v) => void setKey("epicIosCheck", v), t("epicIos"))),
+            ),
+            storeCard(Platforms.Steam,
+                row(t("steamMinRatingLabel"), t("steamMinRatingTooltip"), select(minRating, [["", t("steamMinRatingAny")], ...STEAM_REVIEW_TIERS.map((tier): [string, string] => [String(tier.threshold), t("steamMinRatingOption", [String(tier.threshold), t(tier.labelKey)])])],
+                    (v) => void setKey("steamMinPositivePercent", v === "" ? null : Number(v)), t("steamMinRatingLabel"))),
+                row(t("steamAutoAgeCheck"), "إذا شغّلته يدخل البرنامج تاريخ ميلاد لشخص بالغ نيابة عنك", toggle(bool(STEAM_AUTO_AGE_CHECK_KEY, false), (v) => void setKey(STEAM_AUTO_AGE_CHECK_KEY, v), t("steamAutoAgeCheck"))),
+            ),
+            storeCard(Platforms.GOG),
+            storeCard(Platforms.IndieGala,
+                row(t("indieGalaWheel"), "يدير العجلة اليومية ويفعّل مفاتيح Steam التي تربحها في حسابك", toggle(bool("indieGalaWheelCheck", false), (v) => void setKey("indieGalaWheelCheck", v), t("indieGalaWheel"))),
+            ),
+            storeCard(Platforms.PrimeGaming,
+                row(t("primeClaimOffersFor"), t("primePickAtLeastOne"), h("div", {class: "check-grid"}, primeTargets)),
+                row(t("legacyEmailLabel"), t("legacyEmailHint"), email),
+            ),
+            row("تأكد من تسجيل الدخول", "يفحص حالة دخولك في GOG وIndieGala وPrime Gaming", button([icon("refresh", "icon sm"), "افحص"], () => {
+                void send("recheckLogins");
+                toast("جارٍ الفحص", "تتحدث حالة الدخول خلال ثوانٍ.", "refresh");
+            })),
+        ]},
+        {id: "schedule", label: "مواعيد الجمع", hint: "متى يفحص وكيف يجمع", icon: "clock", view: () => [
+            row(t("autoClaimSwitch"), "إذا أطفأته ما يفحص من نفسه، ويبقى زر اجمع الآن يعمل", toggle(bool("active", true), (v) => void setKey("active", v), t("autoClaimSwitch"))),
+            ...frequencyControls(),
+            row(t("listOnlySwitch"), t("listOnlyHint"), toggle(listOnly(), (v) => void setKey(LIST_ONLY_KEY, v), t("listOnlySwitch"))),
+        ]},
+        {id: "look", label: "المظهر", hint: "اللون والحركة", icon: "palette", view: () => [
+            themePicker(),
+            row("تقليل الحركة", "يوقف الحركات والانتقالات", toggle(p.reduceMotion, (v) => void setPrefs({reduceMotion: v}), "تقليل الحركة")),
+        ]},
+        {id: "alerts", label: "التنبيهات والصوت", hint: "كيف يخبرك إذا جمع لعبة", icon: "bell", view: () => [
+            row("إشعارات ويندوز", "يجيك إشعار إذا انضافت لعبة والبرنامج في الخلفية", toggle(p.notify, (v) => void enableNotify(v), "إشعارات ويندوز")),
+            row("صوت العملة", "رنّة قصيرة مع كل لعبة تنضاف", toggle(p.sound, (v) => {
+                void setPrefs({sound: v});
+                if (v) playCoin();
+            }, "صوت العملة")),
+        ]},
+        {id: "windows", label: "التشغيل مع ويندوز", hint: "يبدأ مع جهازك", icon: "play", needsApp: true, view: () => [
+            row("شغّله مع ويندوز", "يبدأ تلقائيًا مع الجهاز عشان ما تفوتك لعبة", toggle(nativeInfo!.startWithWindows, (v) => void setNative("setStartWithWindows", v), "شغّله مع ويندوز")),
+            row("ابدأ مصغّرًا", "يبقى في شريط المهام بدون ما يفتح قدامك", toggle(nativeInfo!.startMinimized, (v) => void setNative("setStartMinimized", v), "ابدأ مصغّرًا")),
+        ]},
+        {id: "updates", label: "التحديثات", hint: "خلّك على آخر إصدار", icon: "download", needsApp: true, view: () => [
+            row(`الإصدار ${nativeInfo!.version}`, update?.phase === "none" ? "أنت على آخر إصدار" : update?.phase === "available" ? `متاح الإصدار ${update.latest}` : null,
+                button([icon("refresh", "icon sm"), "ابحث عن تحديث"], () => void checkForUpdate(true))),
+            row("تحقق تلقائيًا", "يخبرك داخل البرنامج إذا نزلت نسخة جديدة", toggle(nativeInfo!.autoUpdate !== false, (v) => void setNative("setAutoUpdate", v), "تحقق تلقائيًا")),
+        ]},
+        {id: "help", label: "بياناتك والحذف", hint: "ملفاتك والمساعدة وحذف البرنامج", icon: "folder", view: () => [
+            nativeInfo ? row("مجلد بياناتك", nativeInfo.dataDir, button([icon("folder", "icon sm"), "افتح"], () => void callNative("openDataFolder"))) : null,
+            row("جولة تعريفية", "اعرض خطوات البداية مرة ثانية", button([icon("sparkle", "icon sm"), "اعرض"], () => {
+                onboardStep = 0;
+                renderOnboarding();
+            })),
+            row("عندك مشكلة؟", "انسخ التقرير وأرسله للمطوّر، وما فيه حسابات ولا أكواد", button([icon("copy", "icon sm"), "انسخ التقرير"], () => void openProblemReport().then(() => toast("نُسخ التقرير", "في الحافظة.", "copy")))),
+            nativeInfo ? h("div", {class: "danger"}, row("حذف البرنامج بالكامل", "يمسح البرنامج وبياناته وتسجيل دخولك من جهازك، وألعابك تبقى في حساباتك", button([icon("trash", "icon sm"), "احذف البرنامج"], openUninstallDialog, "btn-danger"))) : null,
+        ]},
+    ];
+    const visible = tabs.filter((tab) => !tab.needsApp || nativeInfo);
+    const current = visible.find((tab) => tab.id === settingsTab) ?? visible[0];
 
     return h("main", {class: "main page-plain page-settings"},
         topbar("الإعدادات", null),
-        h("div", {class: "set-cols"},
-            h("div", {class: "set-col"},
-                panel("الجمع", null,
-                    row(t("autoClaimSwitch"), "إذا أطفأته لا يحدث أي فحص مجدول، ويبقى زر \"اجمع الآن\" يعمل.", toggle(bool("active", true), (v) => void setKey("active", v), t("autoClaimSwitch"))),
-                    row(t("listOnlySwitch"), t("listOnlyHint"), toggle(listOnly(), (v) => void setKey(LIST_ONLY_KEY, v), t("listOnlySwitch"))),
-                    ...frequencyControls(),
-                ),
-                panel("المظهر", "اختر لون البرنامج، وتقدر تغيّره متى شئت.",
-                    themePicker(),
-                    row("تقليل الحركة", "يوقف الحركات والانتقالات.", toggle(p.reduceMotion, (v) => void setPrefs({reduceMotion: v}), "تقليل الحركة")),
-                ),
-                panel("البرنامج", null,
-                    nativeInfo ? row("التشغيل مع ويندوز", "يبدأ تلقائيًا مع الجهاز، فلا تفوتك لعبة.", toggle(nativeInfo.startWithWindows, (v) => void setNative("setStartWithWindows", v), "التشغيل مع ويندوز")) : null,
-                    nativeInfo ? row("ابدأ مصغّرًا", "عند التشغيل مع ويندوز تبقى النافذة في شريط المهام.", toggle(nativeInfo.startMinimized, (v) => void setNative("setStartMinimized", v), "ابدأ مصغّرًا")) : null,
-                    row("إشعارات النظام", "إشعار عندما تُضاف لعبة لمكتبتك والنافذة في الخلفية.", toggle(p.notify, (v) => void enableNotify(v), "إشعارات النظام")),
-                    row("صوت العملة", "رنّة قصيرة مع كل لعبة تُجمع.", toggle(p.sound, (v) => {
-                        void setPrefs({sound: v});
-                        if (v) playCoin();
-                    }, "صوت العملة")),
-                    nativeInfo ? row("التحقق من التحديثات تلقائيًا", "يخبرك داخل البرنامج حين تصدر نسخة جديدة على GitHub.", toggle(nativeInfo.autoUpdate !== false, (v) => void setNative("setAutoUpdate", v), "التحقق من التحديثات")) : null,
-                    nativeInfo ? row(`الإصدار ${nativeInfo.version}`, update?.phase === "none" ? "أنت على آخر إصدار." : update?.phase === "available" ? `متاح: ${update.latest}` : null,
-                        button([icon("refresh", "icon sm"), "ابحث عن تحديث"], () => void checkForUpdate(true))) : null,
-                    nativeInfo ? row("مجلد البيانات", nativeInfo.dataDir, button([icon("folder", "icon sm"), "افتح"], () => void callNative("openDataFolder"))) : null,
-                    row("التعريف بالبرنامج", "اعرض خطوات البداية مرة أخرى.", button([icon("sparkle", "icon sm"), "اعرض"], () => {
-                        onboardStep = 0;
-                        renderOnboarding();
-                    })),
-                ),
-            ),
-            h("div", {class: "set-col"},
-                panel("المتاجر", "شغّل المتجر وسجّل دخولك فيه مرة واحدة.",
-                    storeHead(Platforms.Epic),
-                    storeOn(Platforms.Epic) ? h("div", {class: "set-sub"},
-                        row(t("epicSales"), "ألعاب يخفّضها ناشروها للمجان، غير اللعبة الأسبوعية.", toggle(bool("epicSalesCheck", true), (v) => void setKey("epicSalesCheck", v), t("epicSales"))),
-                        row(t("epicAndroid"), "تُضاف لحسابك وتحمّلها من تطبيق Epic على جوالك.", toggle(bool("epicAndroidCheck", false), (v) => void setKey("epicAndroidCheck", v), t("epicAndroid"))),
-                        row(t("epicIos"), null, toggle(bool("epicIosCheck", false), (v) => void setKey("epicIosCheck", v), t("epicIos"))),
-                    ) : null,
-                    storeHead(Platforms.Steam),
-                    storeOn(Platforms.Steam) ? h("div", {class: "set-sub"},
-                        row(t("steamMinRatingLabel"), t("steamMinRatingTooltip"), select(minRating, [["", t("steamMinRatingAny")], ...STEAM_REVIEW_TIERS.map((tier): [string, string] => [String(tier.threshold), t("steamMinRatingOption", [String(tier.threshold), t(tier.labelKey)])])],
-                            (v) => void setKey("steamMinPositivePercent", v === "" ? null : Number(v)), t("steamMinRatingLabel"))),
-                        row(t("steamAutoAgeCheck"), t("steamAutoAgeCheckHint"), toggle(bool(STEAM_AUTO_AGE_CHECK_KEY, false), (v) => void setKey(STEAM_AUTO_AGE_CHECK_KEY, v), t("steamAutoAgeCheck"))),
-                    ) : null,
-                    storeHead(Platforms.GOG),
-                    storeHead(Platforms.IndieGala),
-                    storeOn(Platforms.IndieGala) ? h("div", {class: "set-sub"},
-                        row(t("indieGalaWheel"), "يدير العجلة اليومية، ومفاتيح Steam التي تربحها تُفعَّل في حسابك.", toggle(bool("indieGalaWheelCheck", false), (v) => void setKey("indieGalaWheelCheck", v), t("indieGalaWheel"))),
-                    ) : null,
-                    storeHead(Platforms.PrimeGaming),
-                    storeOn(Platforms.PrimeGaming) ? h("div", {class: "set-sub"},
-                        row(t("primeClaimOffersFor"), t("primePickAtLeastOne"), h("div", {class: "check-grid"}, primeTargets)),
-                        row(t("legacyEmailLabel"), t("legacyEmailHint"), email),
-                    ) : null,
-                    h("div", {class: "set-row"}, h("div", {class: "set-text"}, h("p", {class: "set-label"}, "إعادة فحص تسجيل الدخول"), h("p", {class: "set-hint"}, "يتأكد من حالة دخولك في GOG وIndieGala وPrime Gaming.")),
-                        h("div", {class: "set-control"}, button([icon("refresh", "icon sm"), "افحص"], () => {
-                            void send("recheckLogins");
-                            toast("جارٍ الفحص", "تتحدث حالة الدخول خلال ثوانٍ.", "refresh");
-                        }))),
-                ),
-            ),
+        h("div", {class: "set-layout"},
+            h("nav", {class: "set-nav", "aria-label": "أقسام الإعدادات"}, visible.map((tab) => h("button", {
+                type: "button", class: tab === current ? "on" : "", "aria-current": tab === current ? "true" : undefined,
+                onclick: () => {
+                    settingsTab = tab.id;
+                    render();
+                },
+            }, icon(tab.icon), h("span", null, h("b", null, tab.label), h("small", null, tab.hint))))),
+            h("section", {class: "set-body", key: current.id}, h("header", null, h("h2", null, current.label), h("p", null, current.hint)), current.view()),
         ),
     );
+}
+
+function copyButton(label: string, text: string): HTMLElement {
+    const el = button([icon("copy", "icon sm"), label], () => void navigator.clipboard.writeText(text).then(() => {
+        el.replaceChildren(icon("check", "icon sm"), "تم النسخ");
+        setTimeout(() => el.replaceChildren(icon("copy", "icon sm"), label), 2500);
+    }));
+    return el;
+}
+
+function openChromeDialog(): void {
+    const dialog = document.getElementById("dialog") as HTMLDialogElement;
+    clear(dialog);
+    const step = (title: string, body: string, ...actions: Child[]) => h("li", null, h("div", null, h("b", null, title), h("p", null, body), actions.length ? h("div", {class: "chrome-acts"}, actions) : null));
+    dialog.append(h("div", {class: "dialog-body"},
+        h("h2", null, "اجمع من كروم حقك"),
+        h("p", null, "تركّب إضافة GamesCollect في متصفحك مرة وحدة، وتستخدم حساباتك المسجّل دخولك فيها، وتشتغل ما دام متصفحك مفتوح."),
+        h("ol", {class: "chrome-steps"},
+            step("افتح صفحة الإضافات", "انسخ العنوان والصقه في شريط العنوان فوق، كروم ما يسمح لنا نفتحها عنك.",
+                copyButton("انسخ العنوان", "chrome://extensions"),
+                button([icon("external", "icon sm"), "افتح كروم"], () => void callNative("openUserBrowser").then((ok) => {
+                    if (!ok) toast("ما لقينا كروم", "افتح متصفحك بنفسك وكمّل الخطوات.", "external");
+                }))),
+            step("شغّل وضع المطوّر", "زر صغير في أعلى الصفحة، واسمه بالإنجليزي Developer mode."),
+            step("ركّب الإضافة", "اضغط \"تحميل غير مضغوط\" أو Load unpacked، والصق المسار في خانة المجلد ثم اختره.",
+                copyButton("انسخ المسار", nativeInfo?.extensionDir ?? "")),
+            step("خلاص، صارت في كروم", "اضغط علامة القطعة جنب شريط العنوان، ثم GamesCollect، ثم \"الواجهة الكاملة\"."),
+        ),
+        h("p", {class: "dialog-detail"}, "لا تحذف البرنامج بعد التركيب، لأن كروم يقرأ الإضافة من مجلده."),
+        h("div", {class: "dialog-actions"},
+            button([icon("check", "icon sm"), "ركّبتها، أوقف الجمع هنا"], () => {
+                dialog.close();
+                void setKey("active", false).then(() => {
+                    onboardStep = null;
+                    void setPrefs({onboarded: true});
+                    renderOnboarding();
+                    toast("كروم يكمّل عنك", "وقفنا الجمع التلقائي هنا عشان ما يتكرر.", "check");
+                });
+            }, "btn-primary"),
+            button("إغلاق", () => dialog.close()),
+        ),
+    ));
+    dialog.showModal();
+}
+
+function chromeOffer(): HTMLElement | null {
+    if (!nativeInfo?.extensionDir) return null;
+    return h("div", {class: "chrome-offer"}, icon("external"),
+        h("div", null, h("b", null, "علّق تسجيل الدخول؟"), h("small", null, "اجمع من كروم حقك بحساباتك الجاهزة")),
+        button("استخدم كروم", openChromeDialog));
+}
+
+function openUninstallDialog(): void {
+    const dialog = document.getElementById("dialog") as HTMLDialogElement;
+    clear(dialog);
+    dialog.append(h("div", {class: "dialog-body"},
+        h("div", {class: "dialog-icon"}, icon("trash", "icon lg")),
+        h("h2", null, "تحذف البرنامج بالكامل؟"),
+        h("p", null, "ينحذف البرنامج ومتصفحه الخاص وإعداداتك وإضافته في كروم إذا ركّبتها وتسجيل دخولك من هذا الجهاز، وما تقدر تتراجع بعدها."),
+        h("p", null, "الألعاب التي جمعتها تبقى في حساباتك للأبد."),
+        nativeInfo?.packaged === false ? h("p", {class: "dialog-detail"}, "هذه نسخة التطوير، فتنحذف بيانات البرنامج وتبقى ملفات الكود.") : null,
+        h("div", {class: "dialog-actions"},
+            button("لا، خلّه", () => dialog.close(), "btn-primary"),
+            button([icon("trash", "icon sm"), "نعم، احذف كل شيء"], () => void callNative("uninstall"), "btn-danger"),
+        ),
+    ));
+    dialog.showModal();
 }
 
 async function setNative(command: string, value: boolean): Promise<void> {
@@ -862,36 +962,52 @@ async function enableNotify(value: boolean): Promise<void> {
     await setPrefs({notify: value});
 }
 
+const TRUST: {icon: IconName; title: string; body: string}[] = [
+    {icon: "lock", title: "كلمات مرورك ما يشوفها أحد", body: "تسجّل دخولك في صفحة المتجر الرسمية، والبرنامج ما يقرأ كلمة مرورك"},
+    {icon: "folder", title: "بياناتك تبقى في جهازك", body: "ما يرسل لي أو لغيري أي شيء عنك، وتقدر تحذفها متى ما تبي"},
+    {icon: "shield", title: "كل تحديث يتأكد من سلامته", body: "يطابق بصمة الملف قبل ما يثبّته، وإذا اختلفت يرفضه"},
+];
+
+function trustList(): HTMLElement {
+    return h("ul", {class: "feat"}, TRUST.map((item) => h("li", null, icon(item.icon), h("div", null, item.title, h("small", null, item.body)))));
+}
+
+function signature(): HTMLElement {
+    return h("div", {class: "signature"}, coin("sig-coin"), h("div", null, h("b", null, "ريان الأثلاوي"), h("small", null, "مطوّر البرنامج")));
+}
+
 function aboutPage(): HTMLElement {
     const version = browser.runtime.getManifest().version;
     return h("main", {class: "main page-plain page-about"},
-        topbar("حول GameLoot", `جامع الألعاب المجانية · المحرك ${version}${nativeInfo ? ` · البرنامج ${nativeInfo.version}` : ""}`),
+        topbar("الأمان والمطوّر", `الإصدار ${nativeInfo?.version ?? version}`),
         h("div", {class: "about-grid"},
+            h("section", {class: "set-panel glass"},
+                h("header", null, h("h2", null, "برنامج آمن وصُنع بيدي")),
+                h("p", {class: "prose"}, "أنا ريان الأثلاوي، طوّرت هذا البرنامج بنفسي عشان ما تفوتك لعبة مجانية، يتصل بمتاجر الألعاب فقط، ويسأل GitHub إذا فيه تحديث جديد."),
+                trustList(),
+                signature(),
+            ),
             h("section", {class: "set-panel glass"},
                 h("header", null, h("h2", null, "كيف يعمل")),
                 h("ol", {class: "how"},
-                    h("li", null, h("b", null, "سجّل دخولك"), " في متاجرك مرة واحدة، داخل البرنامج. تبقى الجلسة محفوظة على جهازك."),
+                    h("li", null, h("b", null, "سجّل دخولك"), " في متاجرك مرة واحدة، داخل البرنامج، تبقى الجلسة محفوظة على جهازك."),
                     h("li", null, h("b", null, "البرنامج يفحص"), " المتاجر حسب الجدول، ويفتح صفحة كل لعبة مجانية ويضيفها لحسابك كأنك أنت من ضغط."),
                     h("li", null, h("b", null, "إذا احتاجك"), " (كابتشا أو سؤال عمر) تظهر الصفحة أمامك، وما إن تنتهي يكمل وحده."),
                 ),
             ),
             h("section", {class: "set-panel glass"},
-                h("header", null, h("h2", null, "الخصوصية")),
-                h("p", {class: "prose"}, "لا يرسل البرنامج أي بيانات لأي جهة غير المتاجر نفسها، ولا يرى كلمات مرورك ولا يحتاجها. حسابات المتاجر تبقى في ملف المتصفح الخاص بالبرنامج على جهازك. للتحقق من التحديثات يسأل GitHub عن آخر إصدار فقط، بلا أي معلومات عنك."),
-            ),
-            h("section", {class: "set-panel glass"},
                 h("header", null, h("h2", null, "اختصارات لوحة المفاتيح")),
                 h("dl", {class: "keys"},
-                    ...[["Ctrl + K", "ابحث أو نفّذ أمرًا"], ["Ctrl + 1…6", "التنقل بين الأقسام"], ["Ctrl + Enter", "اجمع الآن"], ["← →", "التنقل بين الألعاب في الرئيسية"], ["Esc", "إغلاق"]]
+                    ...[["Ctrl + K", "ابحث أو نفّذ أمرًا"], ["Ctrl + 1 إلى 6", "التنقل بين الأقسام"], ["Ctrl + Enter", "اجمع الآن"], ["← →", "التنقل بين الألعاب في الرئيسية"], ["Esc", "إغلاق"]]
                         .flatMap(([k, v]) => [h("dt", null, h("kbd", null, k)), h("dd", null, v)]),
                 ),
             ),
             h("section", {class: "set-panel glass"},
                 h("header", null, h("h2", null, "التطوير والترخيص")),
-                h("p", {class: "prose"}, "تطوير Ryanathlawi."),
-                h("p", {class: "prose"}, "مبني على الأداة المفتوحة المصدر Free Game Claimer للمطوّر Svit Spindler، بترخيص GPL-3.0. هذه النسخة معرّبة ومعدّلة وغير رسمية. الخط: IBM Plex Sans Arabic (SIL OFL)."),
+                h("p", {class: "prose"}, "تطوير ريان الأثلاوي (Ryanathlawi)."),
+                h("p", {class: "prose"}, "مبني على الأداة المفتوحة المصدر Free Game Claimer للمطوّر Svit Spindler، بترخيص GPL-3.0، وهذه النسخة معرّبة ومعدّلة وغير رسمية، الخط: IBM Plex Sans Arabic (SIL OFL)."),
                 h("div", {class: "row-actions"},
-                    h("a", {class: "btn btn-glass", href: "https://github.com/Ryanathlawi/GameLoot", target: "_blank", rel: "noopener noreferrer"}, icon("external", "icon sm"), "صفحة GameLoot"),
+                    h("a", {class: "btn btn-glass", href: "https://github.com/Ryanathlawi/GameLoot", target: "_blank", rel: "noopener noreferrer"}, icon("external", "icon sm"), "صفحة GamesCollect"),
                     h("a", {class: "btn btn-glass", href: "https://github.com/spin311/epic-free-games-claim", target: "_blank", rel: "noopener noreferrer"}, icon("external", "icon sm"), "المشروع الأصلي"),
                     h("a", {class: "btn btn-glass", href: "https://svitspindler.com/donate?src=epic-free-games-claim-popup", target: "_blank", rel: "noopener noreferrer"}, "ادعم المطوّر الأصلي"),
                 ),
@@ -925,8 +1041,8 @@ function openHealthDialog(platform: Platforms, problem: HealthError): void {
 
 function renderOnboarding(): void {
     const host = document.getElementById("onboard")!;
-    clear(host);
     if (onboardStep === null) {
+        clear(host);
         host.hidden = true;
         return;
     }
@@ -939,20 +1055,20 @@ function renderOnboarding(): void {
         toast("كل شيء جاهز", "البرنامج يتابع المتاجر عنك من الآن.", "sparkle", "accent");
     };
     const next = () => {
-        onboardStep = Math.min(2, (onboardStep ?? 0) + 1);
+        onboardStep = Math.min(3, (onboardStep ?? 0) + 1);
         renderOnboarding();
     };
     const back = () => {
         onboardStep = Math.max(0, (onboardStep ?? 0) - 1);
         renderOnboarding();
     };
-    const steps = h("div", {class: "steps", "aria-label": `الخطوة ${onboardStep + 1} من 3`}, [0, 1, 2].map((i) => h("i", {class: i <= onboardStep! ? "on" : ""})));
+    const steps = h("div", {class: "steps", "aria-label": `الخطوة ${onboardStep + 1} من 4`}, [0, 1, 2, 3].map((i) => h("i", {class: i <= onboardStep! ? "on" : ""})));
     let copy: Child[];
     if (onboardStep === 0) {
         copy = [
             coin("onb-coin"),
-            h("h2", null, "أهلًا في GameLoot"),
-            h("p", null, "المتاجر توزّع ألعابًا مدفوعة مجانًا كل أسبوع، وتبقى لك للأبد. GameLoot يتابعها عنك ويضيفها لحسابك تلقائيًا، فلا تفوتك لعبة."),
+            h("h2", null, "أهلًا في GamesCollect"),
+            h("p", null, "المتاجر توزّع ألعابًا مدفوعة مجانًا كل أسبوع، وتبقى لك للأبد. GamesCollect يتابعها عنك ويضيفها لحسابك تلقائيًا، فلا تفوتك لعبة."),
             h("ul", {class: "feat"},
                 h("li", null, icon("bolt"), h("div", null, "يجمع وحده", h("small", null, "من Epic وSteam وGOG وIndieGala وPrime Gaming"))),
                 h("li", null, icon("clock"), h("div", null, "يفحص في الوقت الذي تختاره", h("small", null, "مرة يوميًا، أو كل بضع ساعات"))),
@@ -962,8 +1078,16 @@ function renderOnboarding(): void {
         ];
     } else if (onboardStep === 1) {
         copy = [
+            h("h2", null, "تطمّن، برنامجك آمن"),
+            h("p", null, "أنا ريان الأثلاوي، صنعت هذا البرنامج بيدي عشان ما تفوتني ولا تفوتك لعبة مجانية."),
+            trustList(),
+            signature(),
+            h("div", {class: "onb-foot"}, button("تمام، كمّل", next, "btn-primary"), button("رجوع", back)),
+        ];
+    } else if (onboardStep === 2) {
+        copy = [
             h("h2", null, "سجّل دخولك في متاجرك"),
-            h("p", null, "شغّل المتاجر التي تريدها، واضغط \"سجّل الدخول\" لكل متجر. تفتح صفحته الرسمية وتسجّل كما في أي متصفح، مرة واحدة فقط."),
+            h("p", null, "شغّل المتاجر التي تريدها، واضغط \"سجّل الدخول\" لكل متجر، تفتح صفحته الرسمية وتسجّل كما في أي متصفح، مرة واحدة فقط."),
             h("div", {class: "picks"}, STORES.map(({platform, flag, byDefault, about}) => {
                 const on = bool(flag, byDefault);
                 const state = loginState(platform);
@@ -976,12 +1100,13 @@ function renderOnboarding(): void {
                     toggle(on, (v) => void setKey(flag, v).then(renderOnboarding), platform),
                 );
             })),
+            chromeOffer(),
             h("div", {class: "onb-foot"}, button("التالي", next, "btn-primary"), button("رجوع", back), h("button", {type: "button", class: "skip", onclick: finish}, "لاحقًا")),
         ];
     } else {
         copy = [
             h("h2", null, "متى يفحص؟"),
-            h("p", null, "اختر كم مرة يفحص المتاجر. الأفضل \"مرة يوميًا\"؛ الألعاب المجانية تبقى أيامًا."),
+            h("p", null, "اختر كم مرة يفحص المتاجر، الأفضل \"مرة يوميًا\"، الألعاب المجانية تبقى أيامًا."),
             h("div", {class: "onb-set"},
                 ...frequencyControls(),
                 nativeInfo ? row("التشغيل مع ويندوز", "حتى لا تفوتك لعبة وأنت ناسٍ البرنامج.", toggle(nativeInfo.startWithWindows, (v) => void setNative("setStartWithWindows", v).then(renderOnboarding), "التشغيل مع ويندوز")) : null,
@@ -991,11 +1116,11 @@ function renderOnboarding(): void {
         ];
     }
     const pic = games[onboardStep % Math.max(1, games.length)] ?? null;
-    host.append(h("div", {class: "onb-card glass-strong", role: "dialog", "aria-modal": "true", "aria-label": "التعريف بالبرنامج"},
-        h("div", {class: "onb-copy"}, steps, ...copy),
+    morphChildren(host, [h("div", {class: "onb-card glass-strong", role: "dialog", "aria-modal": "true", "aria-label": "التعريف بالبرنامج"},
+        h("div", {class: "onb-copy"}, steps, h("div", {class: "onb-step", key: onboardStep}, ...copy)),
         h("div", {class: "onb-pic"}, art(pic, "onb-art"),
             h("div", {class: "onb-stack"}, games.slice(0, 3).map((g) => art(g, "onb-mini")))),
-    ));
+    )]);
 }
 
 interface Command {
@@ -1033,7 +1158,7 @@ function openPalette(): void {
     clear(dialog);
     let selected = 0;
     let shown: Command[] = [];
-    const input = h("input", {class: "palette-input", placeholder: "اكتب أمرًا أو اسم لعبة…", "aria-label": "ابحث أو نفّذ أمرًا"});
+    const input = h("input", {class: "palette-input", placeholder: "اكتب أمرًا أو اسم لعبة", "aria-label": "ابحث أو نفّذ أمرًا"});
     const results = h("ul", {class: "palette-list", role: "listbox"});
     const runAt = (i: number) => {
         const command = shown[i];
@@ -1122,7 +1247,7 @@ function celebrate(gained: number): void {
     toast(gained === 1 ? "لعبة جديدة في مكتبتك" : `${gained} ألعاب جديدة في مكتبتك`, "أُضيفت لحسابك مجانًا، وتبقى لك للأبد.", "sparkle", "accent");
     if (p.sound) playCoin();
     if (p.notify && document.hidden && "Notification" in window && Notification.permission === "granted") {
-        new Notification("GameLoot", {body: gained === 1 ? "أُضيفت لعبة مجانية لمكتبتك." : `أُضيفت ${gained} ألعاب مجانية لمكتبتك.`, icon: "/icon/128.png"});
+        new Notification("GamesCollect", {body: gained === 1 ? "أُضيفت لعبة مجانية لمكتبتك." : `أُضيفت ${gained} ألعاب مجانية لمكتبتك.`, icon: "/icon/128.png"});
     }
     const burst = document.getElementById("burst");
     if (burst && !p.reduceMotion) {
@@ -1135,9 +1260,7 @@ function celebrate(gained: number): void {
         }
     }
     const count = document.getElementById("total-count");
-    count?.classList.remove("bump");
-    void count?.getBoundingClientRect();
-    count?.classList.add("bump");
+    if (!p.reduceMotion) count?.animate([{transform: "scale(1)"}, {transform: "scale(1.3)"}, {transform: "scale(1)"}], {duration: 600, easing: "ease-out"});
 }
 
 async function refreshUpdate(): Promise<void> {
@@ -1152,7 +1275,7 @@ async function refreshUpdate(): Promise<void> {
 }
 
 async function checkForUpdate(manual: boolean): Promise<void> {
-    if (manual) toast("جارٍ البحث عن تحديث", "لحظات…", "refresh");
+    if (manual) toast("جارٍ البحث عن تحديث", "لحظات", "refresh");
     update = ((await callNative("checkUpdate")) as UpdateState | undefined) ?? update;
     if (manual) {
         if (update?.phase === "available") openUpdateDialog();
@@ -1179,15 +1302,15 @@ function renderUpdateDialog(): void {
     const busy = u.phase === "downloading" || u.phase === "installing";
     dialog.append(h("div", {class: "dialog-body"},
         h("div", {class: "dialog-icon accent"}, icon("download", "icon lg")),
-        h("h2", null, `تحديث جديد: GameLoot ${u.latest ?? ""}`),
+        h("h2", null, `تحديث جديد: GamesCollect ${u.latest ?? ""}`),
         h("p", null, `عندك الإصدار ${u.current}. التحديث يحافظ على حساباتك وإعداداتك.`),
         u.notes ? h("div", {class: "release-notes", dir: "auto"}, u.notes) : null,
         busy ? h("div", {class: "progress"}, h("div", {class: "progress-bar", style: `width:${u.percent}%`})) : null,
-        busy ? h("p", {class: "small"}, u.phase === "installing" ? "يُغلق البرنامج الآن، ويثبّت التحديث، ثم يرجع يشتغل وحده خلال ثوانٍ." : `جارٍ التنزيل… ${u.percent}%`) : null,
+        busy ? h("p", {class: "small"}, u.phase === "installing" ? "يُغلق البرنامج الآن، ويثبّت التحديث، ثم يرجع يشتغل وحده خلال ثوانٍ." : `جارٍ التنزيل ${u.percent}%`) : null,
         u.phase === "error" ? h("p", {class: "small bad-text"}, u.error) : null,
         h("div", {class: "dialog-actions"},
             u.canInstall
-                ? button([icon("download", "icon sm"), busy ? "جارٍ التحديث…" : "حدّث الآن"], () => {
+                ? button([icon("download", "icon sm"), busy ? "جارٍ التحديث" : "حدّث الآن"], () => {
                     void callNative("installUpdate").then(() => refreshUpdate());
                     update = {...u, phase: "downloading", percent: 0};
                     renderUpdateDialog();
@@ -1203,8 +1326,8 @@ function go(next: Page): void {
     if (page !== next) {
         page = next;
         if (next === "library") markSeen();
-        render(true);
-    } else render();
+    }
+    render();
 }
 
 function markSeen(): void {
@@ -1218,26 +1341,16 @@ function applyPrefs(): void {
     document.documentElement.classList.toggle("reduce-motion", p.reduceMotion);
 }
 
-function render(navigated = false): void {
+function render(): void {
     renderQueued = false;
     if (!loaded) return;
     applyPrefs();
-    const app = document.getElementById("app")!;
-    const focused = document.activeElement;
-    if (!navigated && focused && app.contains(focused) && ((focused.tagName === "INPUT" && !["checkbox", "search"].includes((focused as HTMLInputElement).type)) || focused.tagName === "SELECT")) {
-        focused.addEventListener("blur", () => scheduleRender(), {once: true});
-        return;
-    }
-    const oldMain = app.querySelector("main");
-    const scroll = oldMain?.scrollTop ?? 0;
     const content = {home: homePage, library: libraryPage, codes: codesPage, log: logPage, settings: settingsPage, about: aboutPage}[page]();
-    if (navigated) content.classList.add("enter");
-    clear(app);
-    app.append(rail(), content);
-    if (!navigated) content.scrollTop = scroll;
+    content.setAttribute("key", page);
+    morphChildren(document.getElementById("app")!, [rail(), content]);
 
     const sel = selectedGame();
-    setBackdrop(sel?.img || null, page === "home" ? "full" : "soft");
+    setBackdrop(sel ? heroArt(sel, scheduleRender) : null, page === "home" ? "full" : "soft");
 }
 
 function scheduleRender(): void {
@@ -1255,7 +1368,7 @@ async function start(): Promise<void> {
     lastCounter = counter();
     loaded = true;
     applyPrefs();
-    render(true);
+    render();
     if (!prefs().onboarded) {
         onboardStep = 0;
         renderOnboarding();
@@ -1317,7 +1430,7 @@ document.addEventListener("keydown", (e) => {
     } else if (e.key === "Escape" && bellOpen) {
         bellOpen = false;
         render();
-    } else if (!typing && !palette.open && onboardStep === null && (page === "home" || page === "library") && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+    } else if (!typing && !palette.open && onboardStep === null && page === "home" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
         const games = allGames();
         const sel = selectedGame(games);
         if (!sel) return;
